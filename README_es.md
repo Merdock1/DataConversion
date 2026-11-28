@@ -7,6 +7,10 @@ Librería para **convertir cualquier tipo de dato en registros de retención (HR
 
 Cada registro de Modbus es una palabra de 16 bits. La librería empaqueta valores de 1, 8, 16, 32 y 64 bits y cadenas ASCII en una secuencia de palabras, y los recupera exactamente igual. Está pensada para armar y desarmar paquetes compatibles con tablas de registros Modbus.
 
+## Documentación
+
+Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus](docs/es/modbus/protocolo.md) · [tipos de datos](docs/es/modbus/tipos-de-datos.md) · [orden de registros](docs/es/modbus/orden-de-registros.md) · [Rapid Scada](docs/es/modbus/rapidscada.md). Los adjuntos técnicos (hojas de datos, manuales, PDFs) van en [`docs/adjuntos/`](docs/adjuntos/README.md).
+
 ## Características
 
 - Conversión en los dos sentidos para: `bool`, `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`, `float`, `int64_t`, `uint64_t`, `double` y cadenas ASCII.

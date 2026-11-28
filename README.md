@@ -3,6 +3,10 @@
 [![CI](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml/badge.svg)](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Documentation
+
+Extended guides are in [`docs/`](docs/README.md): [the Modbus protocol](docs/en/modbus/protocol.md) · [data types](docs/en/modbus/data-types.md) · [register order](docs/en/modbus/register-order.md) · [Rapid Scada](docs/en/modbus/rapidscada.md). Technical attachments (datasheets, manuals, PDFs) go in [`docs/adjuntos/`](docs/adjuntos/README.md).
+
 ## Overview
 
 Utility for working with different data types in 16-bit packages. Each holding register works with 16-bit words.

@@ -6,6 +6,16 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [1.7.0] - 2026-11-28
+
+### Added
+
+- **Array overloads** for every 32 and 64-bit conversion: they take or fill a
+  `uint16_t words[]`, which is the shape Modbus stacks hand over, with the
+  `Order` argument defaulting to `ABCD`. A null pointer is ignored (merge
+  returns 0), so a missing buffer cannot crash the device.
+- 3 new tests (41 in total, 40 on a board).
+
 ## [1.6.1] - 2026-11-28
 
 ### Added

@@ -289,6 +289,31 @@ public:
     static uint8_t doubleBytes();
 
     /**
+     * @name Conversiones sobre un array de registros
+     *
+     * Las mismas conversiones, recibiendo o dejando los registros en un array
+     * `uint16_t[]`. Es la forma natural de trabajar con las pilas Modbus, que
+     * entregan y esperan los datos asi. El llamador garantiza que el array
+     * tiene 2 elementos (32 bits) o 4 (64 bits).
+     *
+     * `order` es opcional y vale Order::ABCD por defecto.
+     */
+    ///@{
+    static int32_t mergeUint16ToInt32(const uint16_t *words, Order order = Order::ABCD);
+    static void splitInt32ToUint16(int32_t valueI32, uint16_t *words, Order order = Order::ABCD);
+    static uint32_t mergeUint16ToUint32(const uint16_t *words, Order order = Order::ABCD);
+    static void splitUint32ToUint16(uint32_t valueUi32, uint16_t *words, Order order = Order::ABCD);
+    static float mergeUint16ToFloat32(const uint16_t *words, Order order = Order::ABCD);
+    static void splitFloat32ToUint16(float valueF32, uint16_t *words, Order order = Order::ABCD);
+    static int64_t mergeUint16ToInt64(const uint16_t *words, Order order = Order::ABCD);
+    static void splitInt64ToUint16(int64_t valueI64, uint16_t *words, Order order = Order::ABCD);
+    static uint64_t mergeUint16ToUint64(const uint16_t *words, Order order = Order::ABCD);
+    static void splitUint64ToUint16(uint64_t valueUi64, uint16_t *words, Order order = Order::ABCD);
+    static double mergeUint16ToDouble(const uint16_t *words, Order order = Order::ABCD);
+    static void splitDoubleToUint16(double value, uint16_t *words, Order order = Order::ABCD);
+    ///@}
+
+    /**
      * @name Conversiones con orden de registros explicito
      *
      * Mismas conversiones que arriba, pero indicando en que orden viajan los

@@ -282,7 +282,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.1
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.0
 ```
 
 ### ESP-IDF
@@ -383,7 +383,15 @@ These functions convert data to and from individual `uint16_t` words passed by r
 *   `static bool readBit(uint16_t data, uint8_t bitPosition);`
 *   `static uint16_t toggleBit(uint16_t data, uint8_t bitPosition);`
 
-Every 32-bit and 64-bit conversion also has an overload with a trailing `DataConversion::Order` argument (`ABCD`, `CDAB`, `BADC`, `DCBA`). The version without it uses `Order::ABCD`, so existing code keeps working unchanged:
+Every 32-bit and 64-bit conversion has three shapes: the reference version, a version with a trailing `DataConversion::Order`, and an **array version** that takes or fills `uint16_t words[]`, which is what Modbus stacks hand over:
+
+```cpp
+uint16_t words[2];
+DataConversion::splitUint32ToUint16(0x12345678u, words, DataConversion::Order::CDAB);
+uint32_t value = DataConversion::mergeUint16ToUint32(words, DataConversion::Order::CDAB);
+```
+
+The order argument (`ABCD`, `CDAB`, `BADC`, `DCBA`) defaults to `ABCD`. The version without it uses `Order::ABCD`, so existing code keeps working unchanged:
 
 ```cpp
 uint16_t w1, w2;
@@ -447,7 +455,7 @@ It checks that read–modify–write preserves the other 15 states, that `CDAB` 
 | ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
 | ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | yes | 38 unit tests under UBSan + ASan |
+| PC (x86-64) | 8 bytes | yes | 41 unit tests under UBSan + ASan |
 
 The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
@@ -465,7 +473,7 @@ pio test -e uno-sim --without-uploading  # run the suite on AVR with simavr (apt
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 
-The suite has 38 cases (37 on a board, since the long-string one needs PC memory) and covers round trips for every type, the four register orders for every type, Rapid Scada compatibility, ASCII strings including one longer than 65535 characters, NaN and infinities, the packing of 16 one-bit states, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+The suite has 41 cases (40 on a board, since the long-string one needs PC memory) and covers round trips for every type, the four register orders for every type, Rapid Scada compatibility, ASCII strings including one longer than 65535 characters, NaN and infinities, the packing of 16 one-bit states, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Changelog
 

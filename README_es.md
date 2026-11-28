@@ -17,7 +17,7 @@ Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus]
 - **Orden de registros configurable** (`ABCD`, `CDAB`, `BADC`, `DCBA`) para hablar con equipos que invierten las palabras o los bytes.
 - Funciones de bits independientes de la plataforma: `setBit`, `clearBit`, `readBit`, `toggleBit`.
 - Sin dependencias: no necesita `Arduino.h`, se compila como C++ estándar.
-- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 38 tests automáticos.
+- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 41 tests automáticos.
 
 ## Tipos cubiertos
 
@@ -261,7 +261,7 @@ Comprueba que leer-modificar-escribir preserva los otros 15 estados, que `CDAB` 
 | ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
 | ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | sí | 38 tests con UBSan + ASan |
+| PC (x86-64) | 8 bytes | sí | 41 tests con UBSan + ASan |
 
 La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, …) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
@@ -279,7 +279,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.1
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.0
 ```
 
 ### ESP-IDF
@@ -357,7 +357,15 @@ Todas las funciones son estáticas de la clase `DataConversion`.
 
 Las posiciones válidas son `0..15`. Si se pasa una posición fuera de rango, la función devuelve el valor sin modificar (`readBit` devuelve `false`).
 
-Cada conversión de 32 y 64 bits tiene además una sobrecarga con un último argumento `DataConversion::Order` (`ABCD`, `CDAB`, `BADC` o `DCBA`). La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
+Cada conversión de 32 y 64 bits tiene tres formas: la de referencias, la que agrega un `DataConversion::Order` y una **versión con array** que recibe o deja `uint16_t words[]`, que es como las pilas Modbus entregan los datos:
+
+```cpp
+uint16_t palabras[2];
+DataConversion::splitUint32ToUint16(0x12345678u, palabras, DataConversion::Order::CDAB);
+uint32_t valor = DataConversion::mergeUint16ToUint32(palabras, DataConversion::Order::CDAB);
+```
+
+El orden (`ABCD`, `CDAB`, `BADC`, `DCBA`) vale `ABCD` si se omite. (`ABCD`, `CDAB`, `BADC` o `DCBA`). La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
 
 ```cpp
 uint16_t alta, baja;
@@ -383,7 +391,7 @@ Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp826
 La librería no tiene `setup()`/`loop()` propios, por eso el comando es `pio test` (no `pio run`, que antes fallaba al enlazar):
 
 ```bash
-pio test -e native                      # 38 tests en la PC (37 en placa), con UBSan y ASan
+pio test -e native                      # 41 tests en la PC (40 en placa), con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa

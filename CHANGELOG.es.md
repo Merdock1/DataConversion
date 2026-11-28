@@ -6,6 +6,17 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.7.0] - 2026-11-28
+
+### Agregado
+
+- **Sobrecargas con array** para todas las conversiones de 32 y 64 bits:
+  reciben o dejan `uint16_t words[]`, que es la forma en que las pilas Modbus
+  entregan los datos, con `Order` en `ABCD` por defecto. Un puntero nulo se
+  ignora (las de unión devuelven 0), así que un buffer faltante no puede tumbar
+  el equipo.
+- 3 tests nuevos (41 en total, 40 en placa).
+
 ## [1.6.1] - 2026-11-28
 
 ### Agregado

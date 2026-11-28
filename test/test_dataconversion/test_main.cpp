@@ -749,6 +749,71 @@ static void test_string_long(void)
 }
 #endif
 
+
+// ---------------------------------------------------------------------------
+// Sobrecargas sobre un array de registros
+// ---------------------------------------------------------------------------
+
+static void test_array_overloads_32bit(void)
+{
+    const uint32_t value = 0xDEADBEEFu;
+    uint16_t words[2];
+    DataConversion::splitUint32ToUint16(value, words, DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX16(0xBEEF, words[0]);
+    TEST_ASSERT_EQUAL_HEX16(0xDEAD, words[1]);
+    TEST_ASSERT_EQUAL_HEX32(value, DataConversion::mergeUint16ToUint32(words, DataConversion::Order::CDAB));
+
+    // El array y la version por referencia deben dar lo mismo.
+    uint16_t high = 0;
+    uint16_t low = 0;
+    DataConversion::splitUint32ToUint16(value, high, low, DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX16(high, words[0]);
+    TEST_ASSERT_EQUAL_HEX16(low, words[1]);
+}
+
+static void test_array_overloads_64bit(void)
+{
+    const uint64_t value64 = 0x0123456789ABCDEFULL;
+    uint16_t words64[4];
+    DataConversion::splitUint64ToUint16(value64, words64);
+    TEST_ASSERT_EQUAL_HEX64(value64, DataConversion::mergeUint16ToUint64(words64));
+
+    const double valueDouble = 2.5;
+    uint16_t wordsDouble[4];
+    DataConversion::splitDoubleToUint16(valueDouble, wordsDouble, DataConversion::Order::DCBA);
+    TEST_ASSERT_TRUE(sameBits(valueDouble,
+                              DataConversion::mergeUint16ToDouble(wordsDouble, DataConversion::Order::DCBA)));
+
+    const float valueFloat = -3.5f;
+    uint16_t wordsFloat[2];
+    DataConversion::splitFloat32ToUint16(valueFloat, wordsFloat, DataConversion::Order::BADC);
+    TEST_ASSERT_TRUE(sameBits(valueFloat,
+                              DataConversion::mergeUint16ToFloat32(wordsFloat, DataConversion::Order::BADC)));
+
+    const int32_t valueI32 = INT32_MIN;
+    uint16_t wordsI32[2];
+    DataConversion::splitInt32ToUint16(valueI32, wordsI32);
+    TEST_ASSERT_EQUAL_INT32(valueI32, DataConversion::mergeUint16ToInt32(wordsI32));
+
+    const int64_t valueI64 = INT64_MIN;
+    uint16_t wordsI64[4];
+    DataConversion::splitInt64ToUint16(valueI64, wordsI64);
+    TEST_ASSERT_EQUAL_INT64(valueI64, DataConversion::mergeUint16ToInt64(wordsI64));
+}
+
+static void test_array_null_pointers(void)
+{
+    TEST_ASSERT_EQUAL_HEX32(0, DataConversion::mergeUint16ToUint32(nullptr));
+    TEST_ASSERT_EQUAL_HEX64(0, DataConversion::mergeUint16ToUint64(nullptr));
+    TEST_ASSERT_EQUAL_INT32(0, DataConversion::mergeUint16ToInt32(nullptr));
+    TEST_ASSERT_EQUAL_INT64(0, DataConversion::mergeUint16ToInt64(nullptr));
+    TEST_ASSERT_TRUE(DataConversion::mergeUint16ToFloat32(nullptr) == 0.0f);
+    TEST_ASSERT_TRUE(DataConversion::mergeUint16ToDouble(nullptr) == 0.0);
+
+    DataConversion::splitUint32ToUint16(1u, nullptr);   // no debe romper
+    DataConversion::splitDoubleToUint16(1.0, nullptr);
+}
+
 static void runAllTests()
 {
     UNITY_BEGIN();
@@ -783,6 +848,9 @@ static void runAllTests()
     RUN_TEST(test_order_float32_round_trip);
     RUN_TEST(test_order_double_round_trip);
     RUN_TEST(test_bool_array_count_limit);
+    RUN_TEST(test_array_overloads_32bit);
+    RUN_TEST(test_array_overloads_64bit);
+    RUN_TEST(test_array_null_pointers);
     RUN_TEST(test_string_round_trip);
     RUN_TEST(test_string_truncation);
     RUN_TEST(test_string_edge_cases);

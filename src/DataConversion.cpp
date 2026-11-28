@@ -466,6 +466,82 @@ void DataConversion::splitDoubleToUint16(double dblValue, uint16_t &dblPart1, ui
     dblPart4 = words[3];
 }
 
+// ---------------------------------------------------------------------------
+// Variantes sobre un array de registros
+// ---------------------------------------------------------------------------
+
+int32_t DataConversion::mergeUint16ToInt32(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0;
+    return mergeUint16ToInt32(words[0], words[1], order);
+}
+
+void DataConversion::splitInt32ToUint16(int32_t valueI32, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitInt32ToUint16(valueI32, words[0], words[1], order);
+}
+
+uint32_t DataConversion::mergeUint16ToUint32(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0;
+    return mergeUint16ToUint32(words[0], words[1], order);
+}
+
+void DataConversion::splitUint32ToUint16(uint32_t valueUi32, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitUint32ToUint16(valueUi32, words[0], words[1], order);
+}
+
+float DataConversion::mergeUint16ToFloat32(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0.0f;
+    return mergeUint16ToFloat32(words[0], words[1], order);
+}
+
+void DataConversion::splitFloat32ToUint16(float valueF32, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitFloat32ToUint16(valueF32, words[0], words[1], order);
+}
+
+int64_t DataConversion::mergeUint16ToInt64(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0;
+    return mergeUint16ToInt64(words[0], words[1], words[2], words[3], order);
+}
+
+void DataConversion::splitInt64ToUint16(int64_t valueI64, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitInt64ToUint16(valueI64, words[0], words[1], words[2], words[3], order);
+}
+
+uint64_t DataConversion::mergeUint16ToUint64(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0;
+    return mergeUint16ToUint64(words[0], words[1], words[2], words[3], order);
+}
+
+void DataConversion::splitUint64ToUint16(uint64_t valueUi64, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitUint64ToUint16(valueUi64, words[0], words[1], words[2], words[3], order);
+}
+
+double DataConversion::mergeUint16ToDouble(const uint16_t *words, Order order)
+{
+    if (words == nullptr) return 0.0;
+    return mergeUint16ToDouble(words[0], words[1], words[2], words[3], order);
+}
+
+void DataConversion::splitDoubleToUint16(double value, uint16_t *words, Order order)
+{
+    if (words == nullptr) return;
+    splitDoubleToUint16(value, words[0], words[1], words[2], words[3], order);
+}
+
 // Cantidad de bytes que ocupa un double en esta plataforma.
 uint8_t DataConversion::doubleBytes()
 {

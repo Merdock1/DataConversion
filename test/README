@@ -26,16 +26,14 @@ Ejecutar:
 | `uno` | compila; en CI no se ejecuta | 37 |
 
 La rama AVR de `test_double_avr_layout` (la que comprueba que en AVR las
-partes con datos son 3 y 4) **solo se ejecuta con hardware real**: no hay
-simulador disponible en el entorno de desarrollo ni en el CI de GitHub, y en
-la PC `sizeof(double)` es 8, así que el camino de 4 bytes no se puede
-reproducir. Lo que sí garantiza el build es `static_assert(sizeof(double) == 4)`
-en esa rama.
+partes con datos son 3 y 4) **no se puede reproducir en la PC**, porque ahí
+`sizeof(double)` es 8. Para ejecutarla hay dos caminos:
 
-Para ejecutarla en una placa:
+    pio test -e uno                       # en una placa real
+    pio test -e uno-sim --without-uploading   # en simavr
 
-    pio test -e uno
-
-Para cerrar esta brecha habría que agregar `simavr` al runner de CI
-(`apt-get install simavr` con `test_testing_command` en `[env:uno]`), que no se
-pudo probar desde acá.
+El entorno `uno-sim` usa el simulador del sistema y necesita el paquete
+`simavr` instalado (`sudo apt-get install simavr`). Sin él, el entorno falla
+al intentar ejecutar el binario; el entorno `uno` sigue siendo el de hardware.
+El build, en cualquier caso, garantiza `static_assert(sizeof(double) == 4)` en
+esa rama.

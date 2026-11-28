@@ -405,7 +405,7 @@ Everything below was checked against the *MODBUS Application Protocol Specificat
 
 | Topic | What the spec says | What this library does |
 | --- | --- | --- |
-| Byte order | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | Never reorders the bytes inside a register. The `uint16_t` value goes out MSB first, which is the job of the Modbus stack |
+| Byte order | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | Never reorders the bytes inside a register. The `uint16_t` value goes out MSB first, which is the job of the Modbus stack |
 | Register size | A holding register is 16 bits, `0x0000`–`0xFFFF`, addressed from 0 | Every value is expressed as a sequence of `uint16_t` words |
 | Coils (1 bit) | FC 01/05/15: coils are **packed one per bit, 8 per byte**, and the LSB of the first byte is the first coil | `mergeBoolToUint16`/`splitUint16ToBool` are **not** for coils: they encode a 0/1 value inside a holding register. For coils, use the coil functions of your Modbus stack |
 | Request limits | FC 03 reads at most 125 registers; FC 16 writes at most 123 registers | A 64-bit value uses 4 registers, so the number of values per request is bounded by these limits |

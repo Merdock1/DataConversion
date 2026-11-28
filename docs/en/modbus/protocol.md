@@ -10,7 +10,7 @@ accepting its licence.
 | Topic | What the spec says | Consequence for the library |
 | --- | --- | --- |
 | Register size | A holding register is 16 bits, `0x0000`–`0xFFFF`, addressed from 0 | Every value is a sequence of `uint16_t` words |
-| Byte order | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | The library never reorders the bytes inside a register; that is the transport's job |
+| Byte order | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | The library never reorders the bytes inside a register; that is the transport's job |
 | Frame | ADU = unit id + PDU (+ CRC on serial, + MBAP on TCP) | The library only produces and consumes the **data field** of the PDU |
 | FC 03 | Read Holding Registers, up to **125** registers per request | How many values fit in one request is bounded by this |
 | FC 06 | Write Single Register, one register | Used for one 16-bit value |
@@ -55,6 +55,12 @@ frame fails, the Modbus stack tells you; the conversion is a pure function.
 
 ## References
 
+The documents themselves are kept in this repository, see
+[the index of attached specifications](../../adjuntos/modbus/README.md):
+
+*   [MODBUS Application Protocol Specification V1.1b3 (local copy)](../../adjuntos/modbus/modbusprotocolspecification.pdf) — §4.2 *Data Encoding* and the FC 03/06/16 limits.
+*   [MODBUS over Serial Line V1.02 (local copy)](../../adjuntos/modbus/modbusoverserial.pdf) — RTU and ASCII framing.
+*   [MODBUS Messaging on TCP/IP Implementation Guide V1.0b (local copy)](../../adjuntos/modbus/messagingimplementationguide.pdf) — MBAP header and port 502.
 *   [Modbus Organization — specifications](https://www.modbus.org/specifications)
 *   [NI — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html)
 *   [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26)

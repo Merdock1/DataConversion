@@ -28,6 +28,11 @@ PDFs, manuales de equipos, planillas y otra documentación técnica:
 [`adjuntos/`](adjuntos/README.md). Ahí están las convenciones de nombre, tamaño
 y licencia.
 
+Las especificaciones oficiales de Modbus ya están cargadas en
+[`adjuntos/modbus/`](adjuntos/modbus/README.md), con un
+[análisis de su contenido](adjuntos/modbus/analisis.md) y la EULA que exige su
+licencia.
+
 ## Cómo agregar una página
 
 1. Creá el archivo en `en/modbus/` y su par en `es/modbus/` (el repo se mantiene

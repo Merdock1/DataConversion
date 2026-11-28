@@ -228,7 +228,7 @@ Todo lo anterior se contrastó con la *MODBUS Application Protocol Specification
 
 | Tema | Qué dice la especificación | Qué hace esta librería |
 | --- | --- | --- |
-| Orden de bytes | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | Nunca reordena los bytes dentro de un registro. El `uint16_t` sale MSB primero, y eso lo hace la pila Modbus |
+| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | Nunca reordena los bytes dentro de un registro. El `uint16_t` sale MSB primero, y eso lo hace la pila Modbus |
 | Tamaño del registro | El registro de retención es de 16 bits (`0x0000`–`0xFFFF`) y se direcciona desde 0 | Todo se expresa como una secuencia de palabras `uint16_t` |
 | Bobinas (1 bit) | FC 01/05/15: las bobinas van **empaquetadas de a un bit, 8 por byte**, y el bit menos significativo del primer byte es la primera bobina | `mergeBoolToUint16`/`splitUint16ToBool` **no** son para bobinas: codifican un 0/1 dentro de un registro de retención. Para bobinas hay que usar las funciones de bobina de la pila Modbus |
 | Límites de petición | FC 03 lee como máximo 125 registros; FC 16 escribe como máximo 123 | Un valor de 64 bits ocupa 4 registros, así que la cantidad de valores por petición queda acotada por esos límites |
@@ -385,7 +385,7 @@ Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de regi
 
 ## Bibliografía
 
-- [Modbus Organization — especificaciones del protocolo](https://www.modbus.org/specifications "Modbus Application Protocol V1.1b3"): define el registro de retención como palabra de 16 bits big-endian (§4.3) y los límites de las funciones 03 y 16.
+- [Modbus Organization — especificaciones del protocolo](https://www.modbus.org/specifications "Modbus Application Protocol V1.1b3"): define el registro de retención como palabra de 16 bits big-endian (§4.2) y los límites de las funciones 03 y 16.
 - [National Instruments — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "¿Qué es el protocolo Modbus y cómo funciona?"): tipos de registro y convenciones de orden de palabras.
 - [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26 "Modbus tips"): ejemplos de los layouts `ABCD`/`CDAB`/`BADC`/`DCBA`.
 - [Luis Llamas — Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables"): origen de la tabla de tamaños.

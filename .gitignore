@@ -3,3 +3,6 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Estandar comercial de SEMI: no se redistribuye (queda solo local)
+docs/adjuntos/modbus/semi-standard.pdf

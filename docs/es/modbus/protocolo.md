@@ -10,7 +10,7 @@ licencia.
 | Tema | Qué dice la especificación | Consecuencia para la librería |
 | --- | --- | --- |
 | Tamaño del registro | El registro de retención es de 16 bits (`0x0000`–`0xFFFF`) y se direcciona desde 0 | Todo valor es una secuencia de palabras `uint16_t` |
-| Orden de bytes | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | La librería nunca reordena los bytes dentro de un registro: eso es del transporte |
+| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | La librería nunca reordena los bytes dentro de un registro: eso es del transporte |
 | Trama | ADU = unit id + PDU (+ CRC en serie, + MBAP en TCP) | La librería solo produce y consume el **campo de datos** del PDU |
 | FC 03 | Leer registros de retención, hasta **125** por pedido | Cuántos valores entran en un pedido queda acotado por esto |
 | FC 06 | Escribir un registro | Para un valor de 16 bits |
@@ -55,6 +55,12 @@ trama falla, lo dice la pila Modbus; la conversión es una función pura.
 
 ## Bibliografía
 
+Los documentos están en el repositorio, ver
+[el índice de especificaciones adjuntas](../../adjuntos/modbus/README.md):
+
+- [MODBUS Application Protocol Specification V1.1b3 (copia local)](../../adjuntos/modbus/modbusprotocolspecification.pdf) — §4.2 *Data Encoding* y los límites de FC 03/06/16.
+- [MODBUS over Serial Line V1.02 (copia local)](../../adjuntos/modbus/modbusoverserial.pdf) — tramado RTU y ASCII.
+- [MODBUS Messaging on TCP/IP Implementation Guide V1.0b (copia local)](../../adjuntos/modbus/messagingimplementationguide.pdf) — cabecera MBAP y puerto 502.
 - [Modbus Organization — especificaciones](https://www.modbus.org/specifications)
 - [NI — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html)
 - [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26)

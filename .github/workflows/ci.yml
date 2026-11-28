@@ -67,3 +67,12 @@ jobs:
 
       - name: Compilar los 11 ejemplos
         run: ./scripts/build_examples.sh
+
+  simulacion:
+    name: Simulación Modbus TCP (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Esclavo en Python + maestro en C++ con tramas reales
+        run: ./scripts/sim/run_sim.sh

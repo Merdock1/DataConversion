@@ -278,7 +278,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.1
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.2
 ```
 
 ## Usage
@@ -411,6 +411,20 @@ Everything below was checked against the *MODBUS Application Protocol Specificat
 *   **Multi-register types.** Modbus has no 32-bit or 64-bit type: a register is always 16 bits. The order of the registers that hold a 32/64-bit value is a manufacturer convention. That is exactly why `Order` (`ABCD`/`CDAB`/`BADC`/`DCBA`) exists and why it must match the peer device.
 *   **DATETIME and BCD** are vendor-specific. This library does not implement them; encode them following the device documentation.
 *   **ASCII** is not a register type either. Two characters per register with the first character in the high byte is the widespread convention, and that is what `splitStringToUint16`/`mergeUint16ToString` implement.
+
+### Integration test: a Python slave and a C++ master
+
+The unit tests check the conversions, but not the bytes on the wire. `scripts/sim/` closes that gap with a real Modbus TCP conversation:
+
+* `modbus_slave.py` — a minimal Modbus TCP slave (FC 03, 06 and 16) with no dependencies beyond the Python standard library.
+* `rmw_master.cpp` — a C++ master built with `g++` that links this library and performs the whole sequence.
+* `run_sim.sh` — starts the slave, compiles the master, runs the checks and shows every frame the slave received.
+
+```bash
+./scripts/sim/run_sim.sh
+```
+
+It checks that read–modify–write preserves the other 15 states, that `CDAB` really puts `0x5678 0x1234` on the wire for `0x12345678`, that a 64-bit value survives four registers, and that an ASCII string comes back identical. It runs on every push in the CI.
 
 ## Supported Platforms
 

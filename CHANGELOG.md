@@ -6,6 +6,20 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.4.2] - 2026-11-28
+
+### Agregado
+
+- `scripts/sim/`: prueba de integración con un esclavo Modbus TCP en Python
+  (`modbus_slave.py`, sin dependencias) y un maestro en C++ con g++
+  (`rmw_master.cpp`) que usa la librería y verifica las tramas reales.
+- `run_sim.sh` y un job de CI que ejecuta la simulación en cada push.
+
+### Documentado
+
+- Sección de prueba de integración en ambos README: qué verifica y cómo
+  correrla.
+
 ## [1.4.1] - 2026-11-28
 
 ### Agregado

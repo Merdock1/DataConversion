@@ -235,6 +235,20 @@ Todo lo anterior se contrastó con la *MODBUS Application Protocol Specification
 - **DATETIME y BCD** son específicos de cada fabricante. Esta librería no los implementa: hay que codificarlos siguiendo la documentación del equipo.
 - **ASCII** tampoco es un tipo de registro. Dos caracteres por registro, el primero en el byte alto, es la convención más difundida, y es lo que implementan `splitStringToUint16`/`mergeUint16ToString`.
 
+### Prueba de integración: esclavo en Python y maestro en C++
+
+Los tests unitarios comprueban las conversiones, pero no los bytes que viajan. `scripts/sim/` cubre ese hueco con una conversación Modbus TCP real:
+
+- `modbus_slave.py` — esclavo Modbus TCP mínimo (FC 03, 06 y 16), sin más dependencias que la biblioteca estándar de Python.
+- `rmw_master.cpp` — maestro en C++ compilado con `g++` que enlaza esta librería y hace la secuencia completa.
+- `run_sim.sh` — arranca el esclavo, compila el maestro, corre las comprobaciones y muestra cada trama que recibió el esclavo.
+
+```bash
+./scripts/sim/run_sim.sh
+```
+
+Comprueba que leer-modificar-escribir preserva los otros 15 estados, que `CDAB` deja realmente `0x5678 0x1234` en el cable para `0x12345678`, que un valor de 64 bits sobrevive cuatro registros y que una cadena ASCII vuelve idéntica. Corre en cada push en la CI.
+
 ## Plataformas soportadas
 
 | Plataforma | `double` | Enteros de 64 bits | Verificado |
@@ -261,7 +275,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.1
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.2
 ```
 
 ## Uso

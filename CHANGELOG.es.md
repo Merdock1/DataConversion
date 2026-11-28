@@ -6,6 +6,20 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.6.1] - 2026-11-28
+
+### Agregado
+
+- `[env:uno-sim]`: ejecuta la suite sobre un AVR simulado con simavr
+  (`pio test -e uno-sim --without-uploading`). La CI instala `simavr` y lo
+  corre en cada push.
+
+### Tests
+
+- Cierra la brecha del informe unificado: la rama AVR de
+  `test_double_avr_layout`, que comprueba que en AVR los datos van en las
+  partes 3 y 4, ahora se ejecuta. Pasan 37 casos en AVR, igual que en la PC.
+
 ## [1.6.0] - 2026-11-28
 
 ### Agregado

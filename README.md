@@ -282,7 +282,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.1
 ```
 
 ### ESP-IDF
@@ -460,6 +460,7 @@ pio test -e native                    # 17 unit tests on the PC, with UBSan + AS
 pio test -e esp32                     # same tests on an ESP32 board
 pio test -e uno                       # same tests on an Arduino Uno
 pio test -e uno --without-uploading   # compile only, no board needed
+pio test -e uno-sim --without-uploading  # run the suite on AVR with simavr (apt install simavr)
 ./scripts/build_examples.sh           # compile all 13 examples
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```

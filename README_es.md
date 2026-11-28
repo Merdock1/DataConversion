@@ -279,7 +279,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.1
 ```
 
 ### ESP-IDF
@@ -387,6 +387,7 @@ pio test -e native                      # 38 tests en la PC (37 en placa), con U
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
+pio test -e uno-sim --without-uploading # ejecuta la suite en AVR con simavr (apt install simavr)
 ./scripts/build_examples.sh             # compila los 13 ejemplos
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```

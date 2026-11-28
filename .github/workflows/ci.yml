@@ -80,3 +80,24 @@ jobs:
 
       - name: Esclavo en Python + maestro en C++ con tramas reales
         run: ./scripts/sim/run_sim.sh
+
+  avr-sim:
+    name: Tests en AVR (simavr)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Instalar simavr
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y simavr
+
+      - name: Instalar PlatformIO
+        run: pip install "platformio==6.2.0"
+
+      - name: Ejecutar la suite en AVR
+        run: pio test -e uno-sim --without-uploading

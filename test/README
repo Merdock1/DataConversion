@@ -22,8 +22,9 @@ Ejecutar:
 | Entorno | Qué hace | Casos |
 | --- | --- | --- |
 | `native` | ejecuta la suite completa | 38 |
+| `uno-sim` | ejecuta la suite en AVR con simavr (en CI) | 37 |
+| `uno` | ejecuta en una placa real conectada | 37 |
 | `esp32`, `esp8266` | compila (no hay placa en CI) | 37 |
-| `uno` | compila; en CI no se ejecuta | 37 |
 
 La rama AVR de `test_double_avr_layout` (la que comprueba que en AVR las
 partes con datos son 3 y 4) **no se puede reproducir en la PC**, porque ahí

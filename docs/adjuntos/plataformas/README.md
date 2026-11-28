@@ -42,7 +42,7 @@ list is exactly what this repository used to do: a bare URL without a tag.
 Pinned, which is the recommended form:
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.1
 ```
 
 The test configuration (`platformio.ini`) relies on `test_dir`, `test_build_src`

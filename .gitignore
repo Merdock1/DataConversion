@@ -10,3 +10,6 @@ docs/adjuntos/modbus/semi-standard.pdf
 # Bytecode de Python (lo genera la simulacion)
 __pycache__/
 *.pyc
+
+# Informes de auditoria: solo en local
+/audits/

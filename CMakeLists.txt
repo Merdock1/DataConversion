@@ -1,18 +1,18 @@
-# ESP-IDF component definition.
+# DataConversion - definicion de componente.
 #
-# Clone or copy this repository into <project>/components/DataConversion and
-# ESP-IDF will build it as a component:
+# ESP-IDF: clonar el repositorio en <proyecto>/components/DataConversion y el
+# build lo toma solo. La libreria no usa ninguna API de Arduino, asi que no
+# necesita "REQUIRES arduino-esp32".
 #
-#   cd <project>
-#   git clone https://github.com/Merdock1/DataConversion.git components/DataConversion
-#   idf.py build
-#
-# DataConversion does not include Arduino.h and does not use any Arduino API,
-# so there is no REQUIRES arduino-esp32 here on purpose: the component works on
-# a plain ESP-IDF project. If your project already uses the Arduino framework
-# as a component, adding it to REQUIRES is harmless but not needed.
+# CMake comun: add_subdirectory(...) y linkear contra DataConversion.
 
-idf_component_register(
-    SRCS "src/DataConversion.cpp"
-    INCLUDE_DIRS "src"
-)
+if(ESP_PLATFORM)
+    idf_component_register(
+        SRCS "src/DataConversion.cpp"
+        INCLUDE_DIRS "src"
+    )
+else()
+    add_library(DataConversion STATIC src/DataConversion.cpp)
+    target_include_directories(DataConversion PUBLIC src)
+    target_compile_features(DataConversion PUBLIC cxx_std_11)
+endif()

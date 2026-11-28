@@ -38,7 +38,7 @@ class ModbusSlave:
         function = pdu[0]
 
         if function == 0x03:  # Read Holding Registers
-            if len(pdu) < 5:
+            if len(pdu) != 5:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
             address, count = struct.unpack(">HH", pdu[1:5])
             if not (1 <= count <= 125):
@@ -50,7 +50,7 @@ class ModbusSlave:
             return bytes([function, len(data)]) + data
 
         if function == 0x06:  # Write Single Register
-            if len(pdu) < 5:
+            if len(pdu) != 5:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
             address, value = struct.unpack(">HH", pdu[1:5])
             if not self._check_range(address, 1):
@@ -67,7 +67,7 @@ class ModbusSlave:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
             if byte_count != count * 2:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
-            if len(pdu) < 6 + byte_count:
+            if len(pdu) != 6 + byte_count:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
             if not self._check_range(address, count):
                 return self._exception(pdu, EX_ILLEGAL_ADDRESS)
@@ -95,12 +95,14 @@ class ModbusSlave:
                     self._serve_connection(connection)
 
     def _serve_connection(self, connection):
+        connection.settimeout(5.0)  # un cliente mudo no bloquea al esclavo
         while True:
             header = self._recv_exact(connection, 7)
             if not header:
                 return
             transaction_id, protocol_id, length, unit_id = struct.unpack(">HHHB", header)
-            if protocol_id != 0 or length < 2:
+            # MBAP: el largo del PDU va de 2 a 254 bytes.
+            if protocol_id != 0 or length < 2 or length > 254:
                 return
             pdu = self._recv_exact(connection, length - 1)
             if not pdu:
@@ -120,7 +122,10 @@ class ModbusSlave:
     def _recv_exact(connection, count):
         data = b""
         while len(data) < count:
-            chunk = connection.recv(count - len(data))
+            try:
+                chunk = connection.recv(count - len(data))
+            except socket.timeout:
+                return b""
             if not chunk:
                 return b""
             data += chunk

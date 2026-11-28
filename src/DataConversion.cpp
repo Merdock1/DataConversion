@@ -5,12 +5,10 @@
 // El formato IEEE 754 de `float` (4 bytes) y `double` (8 bytes) es el mismo en
 // AVR, ESP8266, ESP32 y en un PC. La unica diferencia es que en AVR `double`
 // ocupa 4 bytes, es decir, es identico a `float`.
-#if __cplusplus >= 201103L
 static_assert(sizeof(float) == 4,
               "DataConversion requiere float de 4 bytes (IEEE 754 binary32)");
 static_assert(sizeof(double) == 4 || sizeof(double) == 8,
               "DataConversion solo soporta double de 4 bytes (AVR) u 8 bytes (IEEE 754 binary64)");
-#endif
 
 namespace {
 

@@ -483,7 +483,7 @@ static void test_string_round_trip(void)
     char out[16];
 
     // Dos caracteres por registro, el primero en el byte alto.
-    const uint16_t packed = DataConversion::splitStringToUint16("AB", w, 4);
+    const size_t packed = DataConversion::splitStringToUint16("AB", w, 4);
     TEST_ASSERT_EQUAL_size_t(2, packed);
     TEST_ASSERT_EQUAL_HEX16(0x4142, w[0]);
     TEST_ASSERT_EQUAL_HEX16(0x0000, w[1]);
@@ -619,6 +619,136 @@ static void test_bool_array_limits(void)
     DataConversion::splitUint16ToBools(0xFFFF, nullptr, 16);
 }
 
+
+// ---------------------------------------------------------------------------
+// Valores especiales de punto flotante
+// ---------------------------------------------------------------------------
+
+static void test_float_special_values(void)
+{
+    // NaN, +infinito y -infinito por patron de bits, sin depender de <limits>.
+    const float nanValue = DataConversion::mergeUint16ToFloat32(0x7FC0, 0x0000);
+    const float positiveInf = DataConversion::mergeUint16ToFloat32(0x7F80, 0x0000);
+    const float negativeInf = DataConversion::mergeUint16ToFloat32(0xFF80, 0x0000);
+
+    TEST_ASSERT_TRUE(nanValue != nanValue);   // NaN no es igual a si mismo
+    TEST_ASSERT_TRUE(positiveInf > 3.0e38f);
+    TEST_ASSERT_TRUE(negativeInf < -3.0e38f);
+
+    uint16_t high = 0;
+    uint16_t low = 0;
+    DataConversion::splitFloat32ToUint16(nanValue, high, low);
+    TEST_ASSERT_EQUAL_HEX16(0x7FC0, high);
+    TEST_ASSERT_EQUAL_HEX16(0x0000, low);
+    TEST_ASSERT_TRUE(sameBits(nanValue, DataConversion::mergeUint16ToFloat32(high, low)));
+
+    DataConversion::splitFloat32ToUint16(negativeInf, high, low);
+    TEST_ASSERT_TRUE(sameBits(negativeInf, DataConversion::mergeUint16ToFloat32(high, low)));
+}
+
+// ---------------------------------------------------------------------------
+// Orden de registros en el resto de los tipos
+// ---------------------------------------------------------------------------
+
+static const DataConversion::Order ALL_ORDERS[] = {
+    DataConversion::Order::ABCD, DataConversion::Order::CDAB,
+    DataConversion::Order::BADC, DataConversion::Order::DCBA};
+
+static void test_order_int32_round_trip(void)
+{
+    const int32_t values[] = {0, -1, INT32_MIN, INT32_MAX, 123456789};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t high = 0;
+            uint16_t low = 0;
+            DataConversion::splitInt32ToUint16(values[i], high, low, ALL_ORDERS[o]);
+            TEST_ASSERT_EQUAL_INT32(values[i],
+                                    DataConversion::mergeUint16ToInt32(high, low, ALL_ORDERS[o]));
+        }
+    }
+}
+
+static void test_order_int64_round_trip(void)
+{
+    const int64_t values[] = {0, -1, INT64_MIN, INT64_MAX, -1234567890123LL};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t w[4];
+            DataConversion::splitInt64ToUint16(values[i], w[0], w[1], w[2], w[3], ALL_ORDERS[o]);
+            TEST_ASSERT_EQUAL_INT64(values[i],
+                                    DataConversion::mergeUint16ToInt64(w[0], w[1], w[2], w[3], ALL_ORDERS[o]));
+        }
+    }
+}
+
+static void test_order_float32_round_trip(void)
+{
+    const float values[] = {0.0f, 1.0f, -1.0f, 30.0f, 3.14159265f};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t high = 0;
+            uint16_t low = 0;
+            DataConversion::splitFloat32ToUint16(values[i], high, low, ALL_ORDERS[o]);
+            TEST_ASSERT_TRUE(sameBits(values[i],
+                                      DataConversion::mergeUint16ToFloat32(high, low, ALL_ORDERS[o])));
+        }
+    }
+}
+
+static void test_order_double_round_trip(void)
+{
+    const double values[] = {0.0, 1.0, -2.5, 3.141592653589793};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t w[4];
+            DataConversion::splitDoubleToUint16(values[i], w[0], w[1], w[2], w[3], ALL_ORDERS[o]);
+            TEST_ASSERT_TRUE(sameBits(values[i],
+                                      DataConversion::mergeUint16ToDouble(w[0], w[1], w[2], w[3], ALL_ORDERS[o])));
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Limite de 16 estados
+// ---------------------------------------------------------------------------
+
+static void test_bool_array_count_limit(void)
+{
+    bool in[20];
+    for (uint8_t i = 0; i < 20; ++i) in[i] = true;
+    // count > 16 se recorta: las posiciones 16..19 no entran.
+    TEST_ASSERT_EQUAL_HEX16(0xFFFF, DataConversion::mergeBoolsToUint16(in, 20));
+
+    bool out[20];
+    for (uint8_t i = 0; i < 20; ++i) out[i] = false;
+    DataConversion::splitUint16ToBools(0xFFFF, out, 20);
+    for (uint8_t i = 0; i < 16; ++i) TEST_ASSERT_TRUE(out[i]);
+    for (uint8_t i = 16; i < 20; ++i) TEST_ASSERT_FALSE(out[i]); // no se escriben
+}
+
+#if defined(DATACONVERSION_TEST_HOST)
+// ---------------------------------------------------------------------------
+// Regresion de 1.5.2: cadenas de mas de 65535 caracteres (solo en la PC)
+// ---------------------------------------------------------------------------
+
+static void test_string_long(void)
+{
+    static char text[70000];
+    static uint16_t words[35000];
+    static char back[70000];
+
+    for (size_t i = 0; i < sizeof(text) - 1; ++i) text[i] = (char)('A' + (i % 26));
+    text[sizeof(text) - 1] = '\0';
+
+    const size_t packed = DataConversion::splitStringToUint16(text, words, 35000);
+    TEST_ASSERT_EQUAL_size_t(69999, packed);
+
+    const size_t restored = DataConversion::mergeUint16ToString(words, 35000, back, sizeof(back));
+    TEST_ASSERT_EQUAL_size_t(69999, restored);
+    TEST_ASSERT_EQUAL_STRING(text, back);
+}
+#endif
+
 static void runAllTests()
 {
     UNITY_BEGIN();
@@ -647,9 +777,18 @@ static void runAllTests()
     RUN_TEST(test_order_round_trip_64bit);
     RUN_TEST(test_rapidscada_compatibility_32bit);
     RUN_TEST(test_rapidscada_compatibility_64bit);
+    RUN_TEST(test_float_special_values);
+    RUN_TEST(test_order_int32_round_trip);
+    RUN_TEST(test_order_int64_round_trip);
+    RUN_TEST(test_order_float32_round_trip);
+    RUN_TEST(test_order_double_round_trip);
+    RUN_TEST(test_bool_array_count_limit);
     RUN_TEST(test_string_round_trip);
     RUN_TEST(test_string_truncation);
     RUN_TEST(test_string_edge_cases);
+#if defined(DATACONVERSION_TEST_HOST)
+    RUN_TEST(test_string_long);
+#endif
     RUN_TEST(test_bool_array_pack);
     RUN_TEST(test_bool_array_unpack);
     RUN_TEST(test_bool_array_round_trip);

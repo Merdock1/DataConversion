@@ -21,7 +21,7 @@ jobs:
           python-version: "3.x"
 
       - name: Instalar PlatformIO
-        run: pip install platformio
+        run: pip install "platformio==6.2.0"
 
       - name: Cache de PlatformIO
         uses: actions/cache@v4
@@ -60,13 +60,14 @@ jobs:
           python-version: "3.x"
 
       - name: Instalar PlatformIO
-        run: pip install platformio
+        run: pip install "platformio==6.2.0"
 
       - name: Cache de PlatformIO
         uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: pio-examples-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
 
       - name: Compilar los 13 ejemplos
         run: ./scripts/build_examples.sh

@@ -282,7 +282,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.5.2
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
 ```
 
 ### ESP-IDF
@@ -447,7 +447,7 @@ It checks that read–modify–write preserves the other 15 states, that `CDAB` 
 | ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
 | ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | yes | 31 unit tests under UBSan + ASan |
+| PC (x86-64) | 8 bytes | yes | 38 unit tests under UBSan + ASan |
 
 The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
@@ -464,7 +464,7 @@ pio test -e uno --without-uploading   # compile only, no board needed
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 
-The suite has 31 cases and covers round trips for every type, the four register orders, Rapid Scada compatibility, ASCII strings, the packing of 16 one-bit states in a register, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+The suite has 38 cases (37 on a board, since the long-string one needs PC memory) and covers round trips for every type, the four register orders for every type, Rapid Scada compatibility, ASCII strings including one longer than 65535 characters, NaN and infinities, the packing of 16 one-bit states, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Changelog
 

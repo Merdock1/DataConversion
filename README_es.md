@@ -17,7 +17,7 @@ Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus]
 - **Orden de registros configurable** (`ABCD`, `CDAB`, `BADC`, `DCBA`) para hablar con equipos que invierten las palabras o los bytes.
 - Funciones de bits independientes de la plataforma: `setBit`, `clearBit`, `readBit`, `toggleBit`.
 - Sin dependencias: no necesita `Arduino.h`, se compila como C++ estándar.
-- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 31 tests automáticos.
+- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 38 tests automáticos.
 
 ## Tipos cubiertos
 
@@ -261,7 +261,7 @@ Comprueba que leer-modificar-escribir preserva los otros 15 estados, que `CDAB` 
 | ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
 | ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | sí | 31 tests con UBSan + ASan |
+| PC (x86-64) | 8 bytes | sí | 38 tests con UBSan + ASan |
 
 La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, …) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
@@ -279,7 +279,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.5.2
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
 ```
 
 ### ESP-IDF
@@ -383,7 +383,7 @@ Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp826
 La librería no tiene `setup()`/`loop()` propios, por eso el comando es `pio test` (no `pio run`, que antes fallaba al enlazar):
 
 ```bash
-pio test -e native                      # 31 tests en la PC, con UBSan y ASan
+pio test -e native                      # 38 tests en la PC (37 en placa), con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
@@ -391,7 +391,7 @@ pio test -e uno --without-uploading     # solo compila, sin placa
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```
 
-Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de registro, la compatibilidad con Rapid Scada, las cadenas ASCII, el empaquetado de 16 estados de 1 bit en un registro, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
+Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de registro en todos los tipos, la compatibilidad con Rapid Scada, las cadenas ASCII (incluida una de más de 65535 caracteres), NaN e infinitos, el empaquetado de 16 estados de 1 bit en un registro, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
 
 ## Bibliografía
 

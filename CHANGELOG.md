@@ -6,6 +6,39 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [1.6.0] - 2026-11-28
+
+### Added
+
+- `CMakeLists.txt` now also defines a plain CMake target when it is not built by
+  ESP-IDF (`if(ESP_PLATFORM)` / `else()` with `add_library`), so the library can
+  be used with `add_subdirectory()` in any CMake project.
+- `DataConversion() = delete`, so the class cannot be instantiated.
+
+### Fixed
+
+- A Python bytecode file (`scripts/sim/__pycache__/*.pyc`) had been committed.
+  It is removed from the tree and `__pycache__/` and `*.pyc` are now ignored.
+- `scripts/sim/rmw_master.cpp`: bounds for the Modbus limits (PDU of 253 bytes,
+  125 registers on FC 03, 123 on FC 16), validation of the transaction id and
+  protocol id of the response, socket closed when the connection fails, and the
+  16-state assertion now compares the unpacked array instead of comparing a
+  value with itself.
+- `scripts/sim/modbus_slave.py`: exact PDU lengths, MBAP length bounded to
+  254, and a socket timeout, so a mute client no longer blocks the slave.
+- CI: PlatformIO is pinned to `6.2.0` and both jobs share the same cache key.
+
+### Changed
+
+- The `#if __cplusplus >= 201103L` guard around the `static_assert`s is gone:
+  the header already requires C++11.
+
+### Tests
+
+- 7 new cases (38 in total, 37 on a board): NaN and infinities, register order
+  for `int32`, `int64`, `float` and `double`, the 16-state limit, a regression
+  for strings longer than 65535 characters, and a `size_t` that was narrowed.
+
 ## [1.5.2] - 2026-11-28
 
 ### Fixed

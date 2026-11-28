@@ -42,7 +42,7 @@ prácticas" es exactamente lo que este repositorio hacía antes: una URL sin tag
 Fijada, que es la forma recomendada:
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.5.2
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.6.0
 ```
 
 La configuración de tests (`platformio.ini`) usa `test_dir`, `test_build_src` y

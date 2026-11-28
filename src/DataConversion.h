@@ -20,6 +20,9 @@
 class DataConversion
 {
 public:
+    // Es una clase de funciones estaticas: no se instancia.
+    DataConversion() = delete;
+
     /**
      * Orden en que se envian los registros de un valor de 32 o 64 bits.
      *

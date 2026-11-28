@@ -6,3 +6,7 @@
 
 # Estandar comercial de SEMI: no se redistribuye (queda solo local)
 docs/adjuntos/modbus/semi-standard.pdf
+
+# Bytecode de Python (lo genera la simulacion)
+__pycache__/
+*.pyc

@@ -6,6 +6,44 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.6.0] - 2026-11-28
+
+### Agregado
+
+- `CMakeLists.txt` ahora también define un target de CMake común cuando no lo
+  construye ESP-IDF (`if(ESP_PLATFORM)` / `else()` con `add_library`), así que
+  la librería se puede usar con `add_subdirectory()` en cualquier proyecto
+  CMake.
+- `DataConversion() = delete`, para que la clase no se pueda instanciar.
+
+### Corregido
+
+- Un archivo de bytecode de Python (`scripts/sim/__pycache__/*.pyc`) había
+  quedado versionado. Se saca del árbol y `__pycache__/` y `*.pyc` pasan a
+  ignorarse.
+- `scripts/sim/rmw_master.cpp`: límites de Modbus (PDU de 253 bytes, 125
+  registros en FC 03, 123 en FC 16), validación del transaction id y del
+  protocol id de la respuesta, cierre del socket si falla la conexión, y la
+  aserción de los 16 estados ahora compara el arreglo desarmado en lugar de
+  comparar un valor consigo mismo.
+- `scripts/sim/modbus_slave.py`: longitudes de PDU exactas, largo del MBAP
+  acotado a 254 y timeout de socket, para que un cliente mudo no bloquee al
+  esclavo.
+- CI: PlatformIO fijado en `6.2.0` y los dos jobs comparten la misma clave de
+  caché.
+
+### Cambiado
+
+- Se quitó el guard `#if __cplusplus >= 201103L` de los `static_assert`: el
+  header ya exige C++11.
+
+### Tests
+
+- 7 casos nuevos (38 en total, 37 en placa): NaN e infinitos, orden de registros
+  para `int32`, `int64`, `float` y `double`, el límite de 16 estados, una
+  regresión para cadenas de más de 65535 caracteres y un `size_t` que se
+  estrechaba.
+
 ## [1.5.2] - 2026-11-28
 
 ### Corregido

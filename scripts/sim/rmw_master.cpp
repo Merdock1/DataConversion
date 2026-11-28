@@ -39,10 +39,14 @@ bool connectTo(const char *host, uint16_t port)
     address.sin_port = htons(port);
     if (inet_pton(AF_INET, host, &address.sin_addr) != 1) {
         fprintf(stderr, "direccion invalida: %s\n", host);
+        close(g_socket);
+        g_socket = -1;
         return false;
     }
     if (connect(g_socket, reinterpret_cast<sockaddr *>(&address), sizeof(address)) < 0) {
         perror("connect");
+        close(g_socket);
+        g_socket = -1;
         return false;
     }
     return true;
@@ -73,6 +77,9 @@ bool recvAll(uint8_t *data, size_t length)
 // Envia un PDU y devuelve el PDU de respuesta (sin el MBAP).
 bool transact(const uint8_t *request, uint8_t requestLength, uint8_t *response, uint8_t &responseLength)
 {
+    // 7 bytes de MBAP + como maximo 253 de PDU = 260 del buffer.
+    if (requestLength == 0 || requestLength > 253) return false;
+
     uint8_t frame[260];
     const uint16_t transaction = ++g_transaction;
 
@@ -89,7 +96,11 @@ bool transact(const uint8_t *request, uint8_t requestLength, uint8_t *response, 
 
     uint8_t header[7];
     if (!recvAll(header, sizeof(header))) return false;
+
+    const uint16_t answerTransaction = static_cast<uint16_t>((header[0] << 8) | header[1]);
+    const uint16_t protocolId = static_cast<uint16_t>((header[2] << 8) | header[3]);
     const uint16_t length = static_cast<uint16_t>((header[4] << 8) | header[5]);
+    if (answerTransaction != transaction || protocolId != 0) return false;
     if (length < 2 || length > 254) return false;
 
     responseLength = static_cast<uint8_t>(length - 1);
@@ -105,6 +116,9 @@ bool transact(const uint8_t *request, uint8_t requestLength, uint8_t *response, 
 
 bool readHolding(uint16_t address, uint16_t *values, uint16_t count)
 {
+    // FC 03 admite de 1 a 125 registros por peticion.
+    if (count == 0 || count > 125) return false;
+
     uint8_t request[5];
     request[0] = 0x03;
     request[1] = static_cast<uint8_t>(address >> 8);
@@ -139,6 +153,9 @@ bool writeHolding(uint16_t address, uint16_t value)
 
 bool writeHoldingMultiple(uint16_t address, const uint16_t *values, uint16_t count)
 {
+    // FC 16 admite de 1 a 123 registros (246 bytes de datos).
+    if (count == 0 || count > 123) return false;
+
     uint8_t request[260];
     request[0] = 0x10;
     request[1] = static_cast<uint8_t>(address >> 8);
@@ -215,8 +232,12 @@ int main(int argc, char **argv)
     uint16_t packedBack = 0;
     readHolding(101, &packedBack, 1);
     bool unpacked[16];
+    for (uint8_t i = 0; i < 16; ++i) {
+        unpacked[i] = !states[i]; // valor opuesto, para que la comparacion signifique algo
+    }
     DataConversion::splitUint16ToBools(packedBack, unpacked, 16);
-    check("splitUint16ToBools devuelve los 16 estados", packedBack == packed);
+    check("splitUint16ToBools devuelve los 16 estados",
+          packedBack == packed && memcmp(states, unpacked, sizeof(states)) == 0);
 
     // --- 3) 32 bits con orden CDAB (FC16 multilpes registros) ------------
     printf("\n3) 32 bits con Order::CDAB (FC16)\n");

@@ -29,11 +29,17 @@ Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 
 ### Seguridad
 
-- La auditoría encontró credenciales WiFi reales en el historial (commits
-  `545f477`, `8636683`, `23fd7e3`, `7ba6354` del 2023-06-19, en
-  `include/*.cpp` y el README de esa época). El árbol actual solo tiene
-  placeholders. **Hay que cambiar la contraseña de esa red**; purgar el
-  historial con `git filter-repo` es opcional y reescribe todos los tags.
+- La auditoría encontró credenciales WiFi reales en el historial de 2023
+  (commits `545f477`, `8636683`, `23fd7e3`, `7ba6354`, en `include/*.cpp` y el
+  README de esa época). El árbol de trabajo solo tenía placeholders.
+- El 28/11/2026 se reescribió el historial con `git filter-repo` y se publicó
+  con force-push: esas cadenas ya no están en ningún commit alcanzable desde
+  `main` ni desde los tags, y las credenciales involucradas están en desuso.
+  **Todos los SHA cambiaron** en ese momento, así que los hashes que aparecen
+  en notas anteriores ya no resuelven.
+- Lo que queda en GitHub es `refs/pull/1/head`, que todavía apunta a la punta
+  de la rama vieja. Un `git clone` normal no lo trae; borrar el PR #1 o pedirle
+  a GitHub Support una purga lo eliminaría.
 
 ## [1.5.1] - 2026-11-28
 

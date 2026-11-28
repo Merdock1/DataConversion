@@ -29,11 +29,17 @@ Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 
 ### Security
 
-- The audit found real WiFi credentials in the history (commits `545f477`,
-  `8636683`, `23fd7e3`, `7ba6354` from 2023-06-19, in `include/*.cpp` and the
-  README of that time). The current tree only has placeholders. **Rotate that
-  network password**; purging the history with `git filter-repo` is optional
-  and rewrites all tags.
+- The audit found real WiFi credentials in the 2023 history (commits
+  `545f477`, `8636683`, `23fd7e3`, `7ba6354`, in `include/*.cpp` and the README
+  of that time). The working tree only had placeholders.
+- On 2026-11-28 the history was rewritten with `git filter-repo` and force
+  pushed: those strings are no longer in any commit reachable from `main` or
+  from the tags, and the credentials involved are no longer in use.
+  **Every commit SHA changed** at that point, so hashes mentioned in notes
+  written before the rewrite no longer resolve.
+- What remains on GitHub is `refs/pull/1/head`, which still points to the old
+  branch tip. A normal `git clone` does not fetch it; deleting PR #1 or asking
+  GitHub Support for a purge would remove it.
 
 ## [1.5.1] - 2026-11-28
 

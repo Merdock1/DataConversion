@@ -544,6 +544,81 @@ static void test_string_edge_cases(void)
     TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(w, 2, out, 0));
 }
 
+
+// ---------------------------------------------------------------------------
+// 16 estados de 1 bit dentro de un registro
+// ---------------------------------------------------------------------------
+
+static void test_bool_array_pack(void)
+{
+    const bool estados[4] = {true, false, true, true};
+
+    // bit 0 = primer estado
+    TEST_ASSERT_EQUAL_HEX16(0x000D, DataConversion::mergeBoolsToUint16(estados, 4));
+
+    bool todos[16];
+    for (uint8_t i = 0; i < 16; ++i) {
+        todos[i] = true;
+    }
+    TEST_ASSERT_EQUAL_HEX16(0xFFFF, DataConversion::mergeBoolsToUint16(todos, 16));
+
+    for (uint8_t i = 0; i < 16; ++i) {
+        todos[i] = false;
+    }
+    todos[15] = true;
+    TEST_ASSERT_EQUAL_HEX16(0x8000, DataConversion::mergeBoolsToUint16(todos, 16));
+}
+
+static void test_bool_array_unpack(void)
+{
+    bool estados[16];
+    DataConversion::splitUint16ToBools(0x000D, estados, 16);
+
+    TEST_ASSERT_TRUE(estados[0]);
+    TEST_ASSERT_FALSE(estados[1]);
+    TEST_ASSERT_TRUE(estados[2]);
+    TEST_ASSERT_TRUE(estados[3]);
+    TEST_ASSERT_FALSE(estados[4]);
+    TEST_ASSERT_FALSE(estados[15]);
+
+    DataConversion::splitUint16ToBools(0x8000, estados, 16);
+    TEST_ASSERT_FALSE(estados[14]);
+    TEST_ASSERT_TRUE(estados[15]);
+}
+
+static void test_bool_array_round_trip(void)
+{
+    bool original[16];
+    bool leido[16];
+    for (uint8_t i = 0; i < 16; ++i) {
+        original[i] = ((i * 7u) % 3u) == 0; // patron irregular
+    }
+
+    const uint16_t word = DataConversion::mergeBoolsToUint16(original, 16);
+    DataConversion::splitUint16ToBools(word, leido, 16);
+
+    for (uint8_t i = 0; i < 16; ++i) {
+        TEST_ASSERT_EQUAL(original[i], leido[i]);
+    }
+}
+
+static void test_bool_array_limits(void)
+{
+    bool estados[20] = {false};
+    estados[0] = true;
+    estados[19] = true;
+
+    // count = 0 no toca nada
+    TEST_ASSERT_EQUAL_HEX16(0x0000, DataConversion::mergeBoolsToUint16(estados, 0));
+
+    // count > 16 se recorta a 16: el bit 19 no debe aparecer
+    TEST_ASSERT_EQUAL_HEX16(0x0001, DataConversion::mergeBoolsToUint16(estados, 20));
+
+    // punteros nulos no rompen
+    TEST_ASSERT_EQUAL_HEX16(0x0000, DataConversion::mergeBoolsToUint16(nullptr, 16));
+    DataConversion::splitUint16ToBools(0xFFFF, nullptr, 16);
+}
+
 static void runAllTests()
 {
     UNITY_BEGIN();
@@ -575,6 +650,10 @@ static void runAllTests()
     RUN_TEST(test_string_round_trip);
     RUN_TEST(test_string_truncation);
     RUN_TEST(test_string_edge_cases);
+    RUN_TEST(test_bool_array_pack);
+    RUN_TEST(test_bool_array_unpack);
+    RUN_TEST(test_bool_array_round_trip);
+    RUN_TEST(test_bool_array_limits);
 
     UNITY_END();
 }

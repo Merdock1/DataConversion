@@ -32,12 +32,38 @@ This library provides functions to convert standard C++ data types to and from a
 
 | Size | Types | Registers | Functions |
 | --- | --- | --- | --- |
-| 1 bit | `bool` inside a **holding register** (0/1) | part of one register | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 1 bit | `bool` inside a **holding register**: one state per register (0/1) or **16 states packed** in one register | part of one register | `mergeBoolToUint16`, `splitUint16ToBool`, `mergeBoolsToUint16`, `splitUint16ToBools`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
 | 8 bit | `uint8_t`, `int8_t` | 1 (two bytes packed) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 bit | `uint16_t`, `int16_t` | 1 | native type, plus the bit helpers |
 | 32 bit | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, with and without `Order` |
 | 64 bit | `uint64_t`, `int64_t`, `double` | 4 | `split`/`merge`, with and without `Order` |
 | string | ASCII text | ceil(chars/2) | `splitStringToUint16`, `mergeUint16ToString` |
+
+### 1 bit inside a holding register
+
+Many devices keep their binary signals in holding registers instead of coils: alarms, valve positions, limits, running/paused flags. The library supports both shapes of that pattern.
+
+**One state per register** (the register holds `0x0000` or `0x0001`):
+
+```cpp
+uint16_t hr = DataConversion::mergeBoolToUint16(true);   // 0x0001
+bool on = DataConversion::splitUint16ToBool(hr);         // true
+```
+
+**Sixteen states packed in one register**, bit 0 = first state, bit 15 = last:
+
+```cpp
+bool states[16] = {true, false, true, true};                   // only 4 are used
+uint16_t hr = DataConversion::mergeBoolsToUint16(states, 4);   // 0x000D
+
+bool read[16];
+DataConversion::splitUint16ToBools(hr, read, 16);              // read[0] = true, read[1] = false
+
+hr = DataConversion::setBit(hr, 7);    // raise one state
+hr = DataConversion::clearBit(hr, 7);  // acknowledge it
+```
+
+See `examples/BitStatesInRegister` for a complete sketch that runs on any board.
 
 ## Modbus Data Representation
 
@@ -234,7 +260,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.3.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.0
 ```
 
 ## Usage
@@ -298,6 +324,8 @@ These functions convert data to and from individual `uint16_t` words passed by r
 
 *   `static uint16_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);`
 *   `static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);`
+*   `static uint16_t mergeBoolsToUint16(const bool *states, uint8_t count);`
+*   `static void splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count);`
 *   `static uint16_t mergeBoolToUint16(bool value);`
 *   `static bool splitUint16ToBool(uint16_t valueUi16);`
 *   `static uint16_t mergeInt8ToUint16(int8_t firstI8Value, int8_t secondI8Value);`
@@ -340,6 +368,7 @@ The library includes several examples in the `examples/` directory (one folder p
 
 *   **`ExampleAll.ino`**: A comprehensive demonstration showing how to use all merge and split functions for various data types. It also includes usage of the bit manipulation functions.
 *   **`NewBitManipulation.ino`**: Specifically highlights the usage of the new bit manipulation functions (`setBit`, `clearBit`, `readBit`, `toggleBit`).
+*   **`BitStatesInRegister.ino`**: 16 discrete states (alarms, valves, limits) kept in one holding register, packed and unpacked with `mergeBoolsToUint16()`/`splitUint16ToBools()` and edited bit by bit. Runs on any board, including an Arduino Uno.
 *   **`BitTo16bitRegister.ino`**: Shows how to read and write individual bits of a 16-bit register using the library's bit manipulation functions. This example demonstrates their use as a platform-independent alternative to Arduino's built-in `bitRead()` and `bitWrite()`.
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
@@ -372,7 +401,7 @@ Everything below was checked against the *MODBUS Application Protocol Specificat
 | ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
 | ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | yes | 27 unit tests under UBSan + ASan |
+| PC (x86-64) | 8 bytes | yes | 31 unit tests under UBSan + ASan |
 
 The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
@@ -385,11 +414,11 @@ pio test -e native                    # 17 unit tests on the PC, with UBSan + AS
 pio test -e esp32                     # same tests on an ESP32 board
 pio test -e uno                       # same tests on an Arduino Uno
 pio test -e uno --without-uploading   # compile only, no board needed
-./scripts/build_examples.sh           # compile all 11 examples
+./scripts/build_examples.sh           # compile all 12 examples
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 
-The suite has 27 cases and covers round trips for every type, the four register orders, Rapid Scada compatibility, ASCII strings, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+The suite has 31 cases and covers round trips for every type, the four register orders, Rapid Scada compatibility, ASCII strings, the packing of 16 one-bit states in a register, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Changelog
 

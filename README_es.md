@@ -13,18 +13,44 @@ Cada registro de Modbus es una palabra de 16 bits. La librería empaqueta valore
 - **Orden de registros configurable** (`ABCD`, `CDAB`, `BADC`, `DCBA`) para hablar con equipos que invierten las palabras o los bytes.
 - Funciones de bits independientes de la plataforma: `setBit`, `clearBit`, `readBit`, `toggleBit`.
 - Sin dependencias: no necesita `Arduino.h`, se compila como C++ estándar.
-- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 27 tests automáticos.
+- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 31 tests automáticos.
 
 ## Tipos cubiertos
 
 | Bits | Tipos | Registros | Funciones |
 | --- | --- | --- | --- |
-| 1 | `bool` dentro de un registro (0/1) | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 1 | `bool` dentro de un **registro de retención**: un estado por registro (0/1) o **16 estados empaquetados** en uno | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
 | 8 | `uint8_t`, `int8_t` | 1 (dos bytes empaquetados) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 | `uint16_t`, `int16_t` | 1 | tipo nativo, más las funciones de bits |
 | 32 | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, con y sin `Order` |
 | 64 | `uint64_t`, `int64_t`, `double` | 4 (2 en AVR) | `split`/`merge`, con y sin `Order` |
 | texto | ASCII | techo(caracteres / 2) | `splitStringToUint16`, `mergeUint16ToString` |
+
+### 1 bit dentro de un registro de retención
+
+Muchos equipos guardan sus señales binarias en registros de retención en vez de bobinas: alarmas, posiciones de válvulas, límites, marcas de marcha/paro. La librería soporta las dos formas de ese patrón.
+
+**Un estado por registro** (el registro vale `0x0000` o `0x0001`):
+
+```cpp
+uint16_t hr = DataConversion::mergeBoolToUint16(true);   // 0x0001
+bool activo = DataConversion::splitUint16ToBool(hr);     // true
+```
+
+**Dieciséis estados empaquetados en un registro**, bit 0 = primer estado, bit 15 = último:
+
+```cpp
+bool estados[16] = {true, false, true, true};                 // se usan 4
+uint16_t hr = DataConversion::mergeBoolsToUint16(estados, 4); // 0x000D
+
+bool leidos[16];
+DataConversion::splitUint16ToBools(hr, leidos, 16);           // leidos[0] = true, leidos[1] = false
+
+hr = DataConversion::setBit(hr, 7);    // activar un estado
+hr = DataConversion::clearBit(hr, 7);  // reconocerlo
+```
+
+En `examples/BitStatesInRegister` hay un sketch completo que corre en cualquier placa.
 
 > **Importante:** el `bool` de esta librería es un **0/1 dentro de un registro de retención**. Las *bobinas* de Modbus (FC 01/05/15) son otra cosa: van **empaquetadas de a un bit, 8 por byte**. Para bobinas hay que usar las funciones de bobina de la librería Modbus que estés usando.
 
@@ -199,7 +225,7 @@ Todo lo anterior se contrastó con la *MODBUS Application Protocol Specification
 | ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
 | ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | sí | 27 tests con UBSan + ASan |
+| PC (x86-64) | 8 bytes | sí | 31 tests con UBSan + ASan |
 
 La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, …) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
@@ -217,7 +243,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.3.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.0
 ```
 
 ## Uso
@@ -263,7 +289,8 @@ Todas las funciones son estáticas de la clase `DataConversion`.
 
 **Conversiones**
 
-- `mergeBoolToUint16` / `splitUint16ToBool` (1 bit)
+- `mergeBoolToUint16` / `splitUint16ToBool` (1 bit, un estado por registro)
+- `mergeBoolsToUint16` / `splitUint16ToBools` (16 estados en un registro)
 - `mergeInt8ToUint16` / `splitUint16ToInt8`
 - `mergeUint8ToUint16` / `splitUint16ToUint8`
 - `mergeUint16ToInt32` / `splitInt32ToUint16`
@@ -297,6 +324,7 @@ DataConversion::splitUint32ToUint16(0x12345678u, alta, baja, DataConversion::Ord
 En `examples/` hay un ejemplo por carpeta, como pide el IDE de Arduino:
 
 - `NewBitManipulation` — **el único que corre en cualquier placa**, incluido Arduino Uno: solo usa `Serial`.
+- `BitStatesInRegister` — 16 estados (alarmas, válvulas, límites) dentro de un registro de retención, empaquetados y desarmados con `mergeBoolsToUint16()`/`splitUint16ToBools()` y editados bit a bit. **Corre en cualquier placa**, incluido Arduino Uno.
 - `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
 - `ExampleAll` — demostración completa de todas las conversiones y de los bits.
 - `SplitMerge*` — un ejemplo por cada tipo de dato.
@@ -308,15 +336,15 @@ Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp826
 La librería no tiene `setup()`/`loop()` propios, por eso el comando es `pio test` (no `pio run`, que antes fallaba al enlazar):
 
 ```bash
-pio test -e native                      # 27 tests en la PC, con UBSan y ASan
+pio test -e native                      # 31 tests en la PC, con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
-./scripts/build_examples.sh             # compila los 11 ejemplos
+./scripts/build_examples.sh             # compila los 12 ejemplos
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```
 
-Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de registro, la compatibilidad con Rapid Scada, las cadenas ASCII, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
+Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de registro, la compatibilidad con Rapid Scada, las cadenas ASCII, el empaquetado de 16 estados de 1 bit en un registro, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
 
 ## Bibliografía
 

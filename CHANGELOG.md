@@ -6,6 +6,24 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.4.0] - 2026-11-28
+
+### Agregado
+
+- `mergeBoolsToUint16()` y `splitUint16ToBools()`: empaquetan y extraen hasta
+  16 estados de 1 bit en un mismo registro de retención (bit 0 = primer
+  estado). Es el patrón de muchos equipos que guardan alarmas y estados en un
+  HR en lugar de usar bobinas.
+- Ejemplo `BitStatesInRegister`: 16 estados dentro de un HR, editados bit a
+  bit y empaquetados de una vez. Corre en cualquier placa, incluido Arduino Uno.
+- 4 tests nuevos (total 31).
+
+### Documentado
+
+- Sección "1 bit dentro de un registro de retención" en ambos README, con las
+  dos formas del patrón: un estado por registro (0/1) y 16 estados
+  empaquetados.
+
 ## [1.3.0] - 2026-11-28
 
 ### Agregado

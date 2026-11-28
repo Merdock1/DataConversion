@@ -83,6 +83,30 @@ public:
     static bool splitUint16ToBool(uint16_t valueUi16);
 
     /**
+     * Empaqueta hasta 16 estados de 1 bit en una palabra.
+     *
+     * El primer elemento se guarda en el bit 0 (LSB) y el ultimo en el bit 15.
+     * Es el patron que usan muchos equipos que guardan 16 alarmas o estados
+     * dentro de un mismo registro de retencion.
+     *
+     * @param states Array de estados (true = 1, false = 0).
+     * @param count Cantidad de estados a empaquetar (0 a 16).
+     * @return La palabra con los estados empaquetados.
+     */
+    static uint16_t mergeBoolsToUint16(const bool *states, uint8_t count);
+
+    /**
+     * Extrae hasta 16 estados de 1 bit desde una palabra.
+     *
+     * El bit 0 va al primer elemento del array y el bit 15 al ultimo.
+     *
+     * @param valueUi16 La palabra de la que leer los estados.
+     * @param states Array de destino.
+     * @param count Cantidad de estados a extraer (0 a 16).
+     */
+    static void splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count);
+
+    /**
      * Empaqueta una cadena ASCII en registros de 16 bits.
      *
      * Convencion Modbus: dos caracteres por registro, el primero en el byte

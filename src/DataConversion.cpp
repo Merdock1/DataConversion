@@ -134,6 +134,38 @@ void DataConversion::splitUint16ToUint8(uint16_t valueUi16, uint8_t &firstUi8Val
     secondUi8Value = (uint8_t)(valueUi16 & 0xFFu);
 }
 
+// Empaqueta hasta 16 estados de 1 bit en una palabra (bit 0 = primer estado).
+uint16_t DataConversion::mergeBoolsToUint16(const bool *states, uint8_t count)
+{
+    uint16_t word = 0;
+    if (states == nullptr || count == 0) {
+        return 0;
+    }
+    if (count > 16) {
+        count = 16;
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        if (states[i]) {
+            word = (uint16_t)(word | ((uint16_t)1u << i));
+        }
+    }
+    return word;
+}
+
+// Extrae hasta 16 estados de 1 bit desde una palabra (bit 0 = primer estado).
+void DataConversion::splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count)
+{
+    if (states == nullptr || count == 0) {
+        return;
+    }
+    if (count > 16) {
+        count = 16;
+    }
+    for (uint8_t i = 0; i < count; ++i) {
+        states[i] = ((valueUi16 >> i) & 0x1u) != 0;
+    }
+}
+
 // Empaqueta una cadena ASCII en registros: dos caracteres por registro,
 // el primero en el byte mas significativo (convencion Modbus).
 uint16_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount)

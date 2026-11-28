@@ -1,5 +1,8 @@
 # DataConversion Library
 
+[![CI](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml/badge.svg)](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 ## Overview
 
 Utility for working with different data types in 16-bit packages. Each holding register works with 16-bit words.
@@ -29,11 +32,12 @@ This library provides functions to convert standard C++ data types to and from a
 
 | Size | Types | Registers | Functions |
 | --- | --- | --- | --- |
-| 1 bit | `bool`, Modbus coil | part of one register | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 1 bit | `bool` inside a **holding register** (0/1) | part of one register | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
 | 8 bit | `uint8_t`, `int8_t` | 1 (two bytes packed) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 bit | `uint16_t`, `int16_t` | 1 | native type, plus the bit helpers |
 | 32 bit | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, with and without `Order` |
 | 64 bit | `uint64_t`, `int64_t`, `double` | 4 | `split`/`merge`, with and without `Order` |
+| string | ASCII text | ceil(chars/2) | `splitStringToUint16`, `mergeUint16ToString` |
 
 ## Modbus Data Representation
 
@@ -230,7 +234,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.2.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.3.0
 ```
 
 ## Usage
@@ -292,6 +296,8 @@ The library provides a set of static methods within the `DataConversion` class.
 ### Conversion Functions:
 These functions convert data to and from individual `uint16_t` words passed by reference, following the `ABCD` layout by default (Most Significant Word first, bytes untouched).
 
+*   `static uint16_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);`
+*   `static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);`
 *   `static uint16_t mergeBoolToUint16(bool value);`
 *   `static bool splitUint16ToBool(uint16_t valueUi16);`
 *   `static uint16_t mergeInt8ToUint16(int8_t firstI8Value, int8_t secondI8Value);`
@@ -339,6 +345,25 @@ The library includes several examples in the `examples/` directory (one folder p
 
 **Board requirements:** only `NewBitManipulation` runs on any board, including an Arduino Uno (it uses nothing but `Serial`). The other ten examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
 
+## Audit Against the Modbus Specification
+
+Everything below was checked against the *MODBUS Application Protocol Specification V1.1b3* published by the Modbus Organization. The document itself is downloadable from [modbus.org/specifications](https://www.modbus.org/specifications) after accepting its licence.
+
+### What the specification fixes
+
+| Topic | What the spec says | What this library does |
+| --- | --- | --- |
+| Byte order | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | Never reorders the bytes inside a register. The `uint16_t` value goes out MSB first, which is the job of the Modbus stack |
+| Register size | A holding register is 16 bits, `0x0000`–`0xFFFF`, addressed from 0 | Every value is expressed as a sequence of `uint16_t` words |
+| Coils (1 bit) | FC 01/05/15: coils are **packed one per bit, 8 per byte**, and the LSB of the first byte is the first coil | `mergeBoolToUint16`/`splitUint16ToBool` are **not** for coils: they encode a 0/1 value inside a holding register. For coils, use the coil functions of your Modbus stack |
+| Request limits | FC 03 reads at most 125 registers; FC 16 writes at most 123 registers | A 64-bit value uses 4 registers, so the number of values per request is bounded by these limits |
+
+### What the specification does NOT define
+
+*   **Multi-register types.** Modbus has no 32-bit or 64-bit type: a register is always 16 bits. The order of the registers that hold a 32/64-bit value is a manufacturer convention. That is exactly why `Order` (`ABCD`/`CDAB`/`BADC`/`DCBA`) exists and why it must match the peer device.
+*   **DATETIME and BCD** are vendor-specific. This library does not implement them; encode them following the device documentation.
+*   **ASCII** is not a register type either. Two characters per register with the first character in the high byte is the widespread convention, and that is what `splitStringToUint16`/`mergeUint16ToString` implement.
+
 ## Supported Platforms
 
 | Platform | `double` | 64-bit integers | Verified |
@@ -347,7 +372,7 @@ The library includes several examples in the `examples/` directory (one folder p
 | ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
 | ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | yes | 24 unit tests under UBSan + ASan |
+| PC (x86-64) | 8 bytes | yes | 27 unit tests under UBSan + ASan |
 
 The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
@@ -364,7 +389,7 @@ pio test -e uno --without-uploading   # compile only, no board needed
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 
-The test suite covers round trips for every type, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+The suite has 27 cases and covers round trips for every type, the four register orders, Rapid Scada compatibility, ASCII strings, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Changelog
 

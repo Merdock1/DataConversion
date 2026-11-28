@@ -1,6 +1,7 @@
 #ifndef DataConversion_h
 #define DataConversion_h
 
+#include <stddef.h>
 #include <stdint.h>
 
 /*
@@ -80,6 +81,34 @@ public:
      * @return true si la palabra es distinta de 0.
      */
     static bool splitUint16ToBool(uint16_t valueUi16);
+
+    /**
+     * Empaqueta una cadena ASCII en registros de 16 bits.
+     *
+     * Convencion Modbus: dos caracteres por registro, el primero en el byte
+     * mas significativo. Si la cadena es mas corta que wordCount*2 se rellena
+     * con ceros; si es mas larga se trunca.
+     *
+     * @param text La cadena a empaquetar (puede ser nullptr).
+     * @param words Array de destino, de wordCount registros.
+     * @param wordCount Cantidad de registros a escribir.
+     * @return La cantidad de caracteres empaquetados (sin contar el '\0').
+     */
+    static uint16_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);
+
+    /**
+     * Reconstruye una cadena ASCII a partir de registros de 16 bits.
+     *
+     * Se detiene en el primer byte nulo (relleno) o al llenar el destino.
+     * El resultado siempre queda terminado en '\0'.
+     *
+     * @param words Array de registros de origen (puede ser nullptr).
+     * @param wordCount Cantidad de registros a leer.
+     * @param dest Buffer de destino.
+     * @param destSize Capacidad del buffer, incluido el terminador.
+     * @return La cantidad de caracteres copiados, sin contar el '\0'.
+     */
+    static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);
 
     /**
      * Combines two values of type uint8_t into one uint16_t word.

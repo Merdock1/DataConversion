@@ -472,6 +472,78 @@ static void test_rapidscada_compatibility_64bit(void)
     TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 4, "01234567"));
 }
 
+
+// ---------------------------------------------------------------------------
+// Cadenas ASCII
+// ---------------------------------------------------------------------------
+
+static void test_string_round_trip(void)
+{
+    uint16_t w[4];
+    char out[16];
+
+    // Dos caracteres por registro, el primero en el byte alto.
+    const uint16_t packed = DataConversion::splitStringToUint16("AB", w, 4);
+    TEST_ASSERT_EQUAL_UINT16(2, packed);
+    TEST_ASSERT_EQUAL_HEX16(0x4142, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x0000, w[1]);
+    TEST_ASSERT_EQUAL_HEX16(0x0000, w[2]);
+    TEST_ASSERT_EQUAL_HEX16(0x0000, w[3]);
+
+    TEST_ASSERT_EQUAL_size_t(2, DataConversion::mergeUint16ToString(w, 4, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_STRING("AB", out);
+
+    // Longitud impar: el ultimo registro queda con el byte bajo en cero.
+    DataConversion::splitStringToUint16("ABC", w, 2);
+    TEST_ASSERT_EQUAL_HEX16(0x4142, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x4300, w[1]);
+    DataConversion::mergeUint16ToString(w, 2, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("ABC", out);
+
+    // La cadena completa ocupa exactamente los registros.
+    DataConversion::splitStringToUint16("ABCD", w, 2);
+    TEST_ASSERT_EQUAL_HEX16(0x4142, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x4344, w[1]);
+}
+
+static void test_string_truncation(void)
+{
+    uint16_t w[2];
+    char out[8];
+
+    // "ABCDE" no entra en 2 registros: se trunca a "ABCD".
+    TEST_ASSERT_EQUAL_UINT16(4, DataConversion::splitStringToUint16("ABCDE", w, 2));
+    DataConversion::mergeUint16ToString(w, 2, out, sizeof(out));
+    TEST_ASSERT_EQUAL_STRING("ABCD", out);
+
+    // Destino demasiado chico: se respeta el terminador.
+    DataConversion::splitStringToUint16("ABCD", w, 2);
+    TEST_ASSERT_EQUAL_size_t(2, DataConversion::mergeUint16ToString(w, 2, out, 3));
+    TEST_ASSERT_EQUAL_STRING("AB", out);
+}
+
+static void test_string_edge_cases(void)
+{
+    uint16_t w[2] = {0xFFFF, 0xFFFF};
+    char out[4] = {'x', 'x', 'x', 'x'};
+
+    // Cadena vacia: todo queda en cero.
+    TEST_ASSERT_EQUAL_UINT16(0, DataConversion::splitStringToUint16("", w, 2));
+    TEST_ASSERT_EQUAL_HEX16(0x0000, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x0000, w[1]);
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(w, 2, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_STRING("", out);
+
+    // Punteros nulos: no se accede a memoria invalida.
+    TEST_ASSERT_EQUAL_UINT16(0, DataConversion::splitStringToUint16(nullptr, w, 2));
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(nullptr, 2, out, sizeof(out)));
+    TEST_ASSERT_EQUAL_STRING("", out);
+
+    // Destino nulo o de tamano cero.
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(w, 2, nullptr, 4));
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(w, 2, out, 0));
+}
+
 static void runAllTests()
 {
     UNITY_BEGIN();
@@ -500,6 +572,9 @@ static void runAllTests()
     RUN_TEST(test_order_round_trip_64bit);
     RUN_TEST(test_rapidscada_compatibility_32bit);
     RUN_TEST(test_rapidscada_compatibility_64bit);
+    RUN_TEST(test_string_round_trip);
+    RUN_TEST(test_string_truncation);
+    RUN_TEST(test_string_edge_cases);
 
     UNITY_END();
 }

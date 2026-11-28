@@ -1,52 +1,94 @@
 # DataConversion
 
-Utilidad para trabajar con distintos tipos de datos en paquetes de 16 bits, pensada para tablas de registros Modbus.
+[![CI](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml/badge.svg)](https://github.com/Merdock1/DataConversion/actions/workflows/ci.yml)
+[![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 
-La librería convierte tipos de C++ a registros de 16 bits (`uint16_t`) y viceversa, **siempre con la palabra más significativa primero** (orden Big Endian de palabras, la convención de Modbus). Las funciones reciben las palabras por referencia, no por array.
+Librería para **convertir cualquier tipo de dato en registros de retención (HR) de Modbus y reconstruirlo de vuelta**, sin pérdida, del lado del equipo.
 
-![Figura 1: almacenamiento de un registro de 32 bits en dos registros de 16 bits](resource/figura1.png)
+Cada registro de Modbus es una palabra de 16 bits. La librería empaqueta valores de 1, 8, 16, 32 y 64 bits y cadenas ASCII en una secuencia de palabras, y los recupera exactamente igual. Está pensada para armar y desarmar paquetes compatibles con tablas de registros Modbus.
 
-## Tipos soportados
+## Características
+
+- Conversión en los dos sentidos para: `bool`, `int8_t`, `uint8_t`, `int16_t`, `uint16_t`, `int32_t`, `uint32_t`, `float`, `int64_t`, `uint64_t`, `double` y cadenas ASCII.
+- **Orden de registros configurable** (`ABCD`, `CDAB`, `BADC`, `DCBA`) para hablar con equipos que invierten las palabras o los bytes.
+- Funciones de bits independientes de la plataforma: `setBit`, `clearBit`, `readBit`, `toggleBit`.
+- Sin dependencias: no necesita `Arduino.h`, se compila como C++ estándar.
+- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 27 tests automáticos.
+
+## Tipos cubiertos
 
 | Bits | Tipos | Registros | Funciones |
 | --- | --- | --- | --- |
-| 1 | `bool`, bobina Modbus | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 1 | `bool` dentro de un registro (0/1) | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
 | 8 | `uint8_t`, `int8_t` | 1 (dos bytes empaquetados) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 | `uint16_t`, `int16_t` | 1 | tipo nativo, más las funciones de bits |
 | 32 | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, con y sin `Order` |
 | 64 | `uint64_t`, `int64_t`, `double` | 4 (2 en AVR) | `split`/`merge`, con y sin `Order` |
+| texto | ASCII | techo(caracteres / 2) | `splitStringToUint16`, `mergeUint16ToString` |
 
-Además, cuatro funciones independientes de la plataforma para manipular bits de una palabra: `setBit`, `clearBit`, `readBit` y `toggleBit`. Sirven como reemplazo portátil de `bitRead()` / `bitWrite()` de Arduino.
+> **Importante:** el `bool` de esta librería es un **0/1 dentro de un registro de retención**. Las *bobinas* de Modbus (FC 01/05/15) son otra cosa: van **empaquetadas de a un bit, 8 por byte**. Para bobinas hay que usar las funciones de bobina de la librería Modbus que estés usando.
 
-## El caso `double` en AVR
+## Representación de datos en Modbus
 
-En AVR (Arduino Uno, Nano, Mega) `double` ocupa **4 bytes**, exactamente igual que `float`. Es una característica del compilador, no de la librería, y no se puede cambiar.
+En las tablas de registros Modbus aparecen estos tipos:
 
-Por eso:
+| Nombre | Descripción | Alcance |
+| --- | --- | --- |
+| UINT | Entero de 16 bits sin signo (1 registro) | 0…65535 |
+| INT | Entero de 16 bits con signo (1 registro) | -32768…+32767 |
+| UINT32 | Entero de 32 bits sin signo (2 registros) | 0…4 294 967 295 |
+| INT32 | Entero de 32 bits con signo (2 registros) | -2 147 483 648…+2 147 483 647 |
+| INT64 | Entero de 64 bits con signo (4 registros) | -9 223 372 036 854 775 808…9 223 372 036 854 775 807 |
+| Float32 | Punto flotante de 32 bits (2 registros) | -3,4028E+38…+3,4028E+38 |
+| ASCII | Carácter alfanumérico de 8 bits | Tabla ASCII |
+| BITMAP | Campo de 16 bits (1 palabra) | – |
+| DATETIME | Definido por el fabricante | – |
 
-* `splitDoubleToUint16()` solo llena las partes 3 y 4; las partes 1 y 2 valen siempre `0`.
-* `mergeUint16ToDouble()` toma el valor de las partes 3 y 4 e ignora las partes 1 y 2.
-* Un `double` de 64 bits enviado por un PLC **no es representable** en un AVR: hay que usar precisión `float` u otro tipo.
-* La ida y vuelta (`split` y luego `merge`) no pierde información en ninguna plataforma.
+**Notas:**
 
-`DataConversion::doubleBytes()` devuelve `4` en AVR y `8` en ESP8266, ESP32 y PC.
+- `Float32` es precisión simple: 1 bit de signo, 8 de exponente y 23 de mantisa.
+- Para ASCII, el orden de los caracteres dentro de las palabras (registros de 16 bits) es:
+  - carácter *n* de peso **no** significativo (byte bajo);
+  - carácter *n + 1* de peso significativo (byte alto).
 
-> Desde la versión 1.1.0 esta situación ya no provoca lecturas fuera de límites: la implementación anterior reinterpretaba un `double` de 4 bytes como un entero de 8 bytes, lo que en AVR leía memoria no válida.
+  Es decir: el primer carácter va en el byte **alto** del registro.
+- Los registros se transmiten con los bytes en **big-endian**: el byte más significativo primero. Eso lo hace la pila Modbus, no esta librería.
+- Las variables de 32 bits ocupan dos palabras en **big-endian de palabras**: la palabra más significativa se transmite primero. Igual para las de 64 bits en cuatro palabras.
 
-## Tabla de tamaños por plataforma
+### Endianness: qué hace y qué no hace esta librería
 
-| Tipo | atmega328p (bytes) | esp32 (bytes) | Palabras en AVR | Palabras en ESP32 |
-| --- | --- | --- | --- | --- |
-| `bool` | 1 | 1 | 0.5 | 0.5 |
-| `char` | 1 | 1 | 0.5 | 0.5 |
-| `int` | 2 | 4 | 1 | 2 |
-| `long` | 4 | 4 | 2 | 2 |
-| `long long` | 8 | 8 | 4 | 4 |
-| `float` | 4 | 4 | 2 | 2 |
-| `double` | 4 | 8 | 2 | 4 |
-| `long double` | 4 | 8 | 2 | 4 |
+Esta librería implementa **orden big-endian de palabras** para los valores de más de 16 bits: al separar un `uint32_t`, la primera palabra es la más significativa (MSW).
 
-Fuente: [Luis Llamas](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux").
+Lo que **no** hace es tocar el orden de los **bytes dentro de cada palabra**. En Modbus el registro de 16 bits viaja siempre MSB primero, así que eso es responsabilidad del transporte. Los microcontroladores son little-endian y las pilas Modbus de Arduino/ESP hacen el intercambio automáticamente.
+
+![Figura 1: almacenamiento de un registro de 32 bits en dos registros de 16 bits](resource/figura1.png)
+
+Figura 1.
+
+## Tamaños de datos por plataforma
+
+| Tipo | atmega328p (bytes) | esp32 (bytes) | rpi 3 ARM32 | Win x64 | Linux x64 |
+| --- | --- | --- | --- | --- | --- |
+| `bool` | 1 | 1 | 1 | 1 | 1 |
+| `char` | 1 | 1 | 1 | 1 | 1 |
+| `int` | 2 | 4 | 4 | 4 | 4 |
+| `long` | 4 | 4 | 4 | 4 | 8 |
+| `long long` | 8 | 8 | 8 | 8 | 8 |
+| `float` | 4 | 4 | 4 | 4 | 4 |
+| `double` | 4 | 8 | 8 | 8 | 8 |
+| `long double` | 4 | 8 | 8 | 8 | 16 |
+
+Fuente: [Luis Llamas — Tamaños de variables](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux").
+
+En cantidad de palabras de 16 bits:
+
+| Tipo | atmega328p | esp32 |
+| --- | --- | --- |
+| `int` | 1 | 2 |
+| `long` | 2 | 2 |
+| `long long` | 4 | 4 |
+| `float` | 2 | 2 |
+| `double` | 2 | 4 |
 
 Rangos de los tipos más usados:
 
@@ -61,9 +103,34 @@ Rangos de los tipos más usados:
 | `float` | aprox. 1,18e-38 (7 dígitos) | aprox. 3,40e+38 (7 dígitos) |
 | `double` (64 bits) | aprox. 2,23e-308 (15-16 dígitos) | aprox. 1,79e+308 (15-16 dígitos) |
 
+## Precisión de punto flotante
+
+La precisión de un número de punto flotante es cuántos dígitos significativos puede representar sin perder exactitud. Un `float` de precisión simple representa con exactitud entre 6 y 7 dígitos decimales: si guardás un número con más de 7 dígitos, el valor almacenado puede no ser igual al original.
+
+La precisión se cuenta sobre el total de dígitos, no solo los decimales. Por ejemplo, `123456.789` tiene 9 dígitos en total, así que en un `float` podés perder precisión.
+
+Si necesitás más de 7 dígitos, usá `double` (unos 15-16 dígitos decimales), teniendo en cuenta que en AVR `double` es igual a `float` (ver más abajo).
+
+El signo no cuenta como dígito de precisión: se almacena aparte y no afecta la precisión del número.
+
+## El caso `double` en AVR
+
+En AVR (Arduino Uno, Nano, Mega) `double` ocupa **4 bytes**, exactamente igual que `float`. Es una característica del compilador, no de la librería, y no se puede cambiar.
+
+Por eso:
+
+- `splitDoubleToUint16()` solo llena las partes 3 y 4; las partes 1 y 2 valen siempre `0`.
+- `mergeUint16ToDouble()` toma el valor de las partes 3 y 4 e ignora las partes 1 y 2.
+- Un `double` de 64 bits enviado por un PLC **no es representable** en un AVR: hay que usar precisión `float` u otro tipo.
+- La ida y vuelta (`split` y luego `merge`) no pierde información en ninguna plataforma.
+
+`DataConversion::doubleBytes()` devuelve `4` en AVR y `8` en ESP8266, ESP32, STM32 y PC.
+
+> Desde la versión 1.1.0 esta situación ya no provoca lecturas fuera de límites: la implementación anterior reinterpretaba un `double` de 4 bytes como un entero de 8 bytes, lo que en AVR leía memoria no válida.
+
 ## Modelo de transporte y orden de registros
 
-El protocolo Modbus define una cosa y no deja margen: **el registro de retención es una palabra de 16 bits transmitida con el byte más significativo primero**. Por eso esta librería **no toca el orden de los bytes dentro de un registro**: eso pertenece al transporte (la pila Modbus de Arduino/ESP ya lo hace).
+El protocolo Modbus define una cosa y no deja margen: **el registro de retención es una palabra de 16 bits transmitida con el byte más significativo primero**. Por eso esta librería **no toca el orden de los bytes dentro de un registro**: eso pertenece al transporte.
 
 Lo que el protocolo *no* define es **el orden de los registros** que forman un valor de 32 o 64 bits. Eso lo elige el fabricante, y es lo que selecciona `DataConversion::Order`:
 
@@ -83,7 +150,7 @@ Ejemplo con `0x12345678`:
 | `BADC` | `0x3412` | `0x7856` |
 | `DCBA` | `0x7856` | `0x3412` |
 
-Solo las conversiones de 32 y 64 bits tienen la sobrecarga con `Order`; un valor de 16 bits ocupa un solo registro y el orden no aplica.
+Solo las conversiones de 32 y 64 bits tienen la sobrecarga con `Order`; un valor de 16 bits ocupa un solo registro y el orden no aplica. Las cadenas tampoco usan `Order`: el orden lo define la convención ASCII (dos caracteres por registro).
 
 ## Compatibilidad con Rapid Scada
 
@@ -105,6 +172,25 @@ Ojo: incluso un registro de 16 bits necesita `10` en Rapid Scada, porque su conv
 
 Los tests replican el algoritmo de Rapid Scada (`test_rapidscada_compatibility_32bit` y `_64bit`) y comprueban que cada combinación documentada devuelve el valor original.
 
+## Auditoría contra la especificación de Modbus
+
+Todo lo anterior se contrastó con la *MODBUS Application Protocol Specification V1.1b3* de la Modbus Organization. El documento se descarga desde [modbus.org/specifications](https://www.modbus.org/specifications) aceptando su licencia.
+
+### Lo que la especificación fija
+
+| Tema | Qué dice la especificación | Qué hace esta librería |
+| --- | --- | --- |
+| Orden de bytes | §4.3 *Data Encoding*: "MODBUS uses a big-endian representation for address and data items… the most significant byte is sent first" | Nunca reordena los bytes dentro de un registro. El `uint16_t` sale MSB primero, y eso lo hace la pila Modbus |
+| Tamaño del registro | El registro de retención es de 16 bits (`0x0000`–`0xFFFF`) y se direcciona desde 0 | Todo se expresa como una secuencia de palabras `uint16_t` |
+| Bobinas (1 bit) | FC 01/05/15: las bobinas van **empaquetadas de a un bit, 8 por byte**, y el bit menos significativo del primer byte es la primera bobina | `mergeBoolToUint16`/`splitUint16ToBool` **no** son para bobinas: codifican un 0/1 dentro de un registro de retención. Para bobinas hay que usar las funciones de bobina de la pila Modbus |
+| Límites de petición | FC 03 lee como máximo 125 registros; FC 16 escribe como máximo 123 | Un valor de 64 bits ocupa 4 registros, así que la cantidad de valores por petición queda acotada por esos límites |
+
+### Lo que la especificación NO define
+
+- **Tipos de más de un registro.** Modbus no tiene un tipo de 32 o 64 bits: el registro siempre es de 16 bits. El orden de los registros que forman un valor de 32/64 bits es convención del fabricante. Por eso existe `Order` (`ABCD`/`CDAB`/`BADC`/`DCBA`) y por eso tiene que coincidir con el equipo del otro lado.
+- **DATETIME y BCD** son específicos de cada fabricante. Esta librería no los implementa: hay que codificarlos siguiendo la documentación del equipo.
+- **ASCII** tampoco es un tipo de registro. Dos caracteres por registro, el primero en el byte alto, es la convención más difundida, y es lo que implementan `splitStringToUint16`/`mergeUint16ToString`.
+
 ## Plataformas soportadas
 
 | Plataforma | `double` | Enteros de 64 bits | Verificado |
@@ -113,23 +199,25 @@ Los tests replican el algoritmo de Rapid Scada (`test_rapidscada_compatibility_3
 | ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
 | ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | sí | 24 tests con UBSan + ASan |
+| PC (x86-64) | 8 bytes | sí | 27 tests con UBSan + ASan |
 
-La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, ...) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
+La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, …) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
 ## Instalación
 
 Desde la versión 1.1.0 el repositorio respeta la especificación de librerías de Arduino: `library.properties`, `keywords.txt` y `examples/` en la raíz, y el código en `src/`. Por eso la instalación por `.zip` funciona.
 
+### Arduino IDE
+
 1. Descargá el `.zip` del repositorio.
-2. En el IDE de Arduino: `Programa` > `Incluir librería` > `Añadir biblioteca .ZIP...`.
+2. `Programa` > `Incluir librería` > `Añadir biblioteca .ZIP...`.
 
 Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/libraries/` y reiniciá el IDE.
 
-En PlatformIO, como dependencia:
+### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.2.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.3.0
 ```
 
 ## Uso
@@ -140,17 +228,28 @@ lib_deps = https://github.com/Merdock1/DataConversion.git#v1.2.0
 void setup() {
   Serial.begin(115200);
 
-  // 1) Separar un uint32_t en dos palabras
+  // 1) Separar un uint32_t en dos registros
   uint32_t valor = 0xABCDEF12;
   uint16_t alta, baja;
   DataConversion::splitUint32ToUint16(valor, alta, baja);
   // alta = 0xABCD (MSW), baja = 0xEF12 (LSW)
 
-  // 2) Unir dos palabras en un float
+  // 2) Unir dos registros en un float
   float temperatura = DataConversion::mergeUint16ToFloat32(0x41F0, 0x0000); // 30.0
 
-  // 3) Manipular bits
-  uint16_t registro = 0b1010101010101010;      // 0xAAAA
+  // 3) Con un equipo que invierte las palabras
+  uint16_t w1, w2;
+  DataConversion::splitUint32ToUint16(valor, w1, w2, DataConversion::Order::CDAB);
+  // w1 = 0xEF12, w2 = 0xABCD
+
+  // 4) Cadenas ASCII: dos caracteres por registro
+  uint16_t texto[4];
+  DataConversion::splitStringToUint16("SPRAY", texto, 4);   // 0x5350 0x5241 0x5900 0x0000
+  char leido[16];
+  DataConversion::mergeUint16ToString(texto, 4, leido, sizeof(leido)); // "SPRAY"
+
+  // 5) Bits
+  uint16_t registro = 0b1010101010101010;           // 0xAAAA
   registro = DataConversion::setBit(registro, 2);   // 0b1010101010101110 = 0xAAAE
   bool estado = DataConversion::readBit(registro, 2); // true
   registro = DataConversion::clearBit(registro, 2);
@@ -164,23 +263,26 @@ Todas las funciones son estáticas de la clase `DataConversion`.
 
 **Conversiones**
 
-* `mergeBoolToUint16` / `splitUint16ToBool` (1 bit)
-* `mergeInt8ToUint16` / `splitUint16ToInt8`
-* `mergeUint8ToUint16` / `splitUint16ToUint8`
-* `mergeUint16ToInt32` / `splitInt32ToUint16`
-* `mergeUint16ToUint32` / `splitUint32ToUint16`
-* `mergeUint16ToFloat32` / `splitFloat32ToUint16`
-* `mergeUint16ToInt64` / `splitInt64ToUint16`
-* `mergeUint16ToUint64` / `splitUint64ToUint16`
-* `mergeUint16ToDouble` / `splitDoubleToUint16`
-* `doubleBytes()` — tamaño de `double` en bytes (`4` en AVR, `8` en el resto)
+- `mergeBoolToUint16` / `splitUint16ToBool` (1 bit)
+- `mergeInt8ToUint16` / `splitUint16ToInt8`
+- `mergeUint8ToUint16` / `splitUint16ToUint8`
+- `mergeUint16ToInt32` / `splitInt32ToUint16`
+- `mergeUint16ToUint32` / `splitUint32ToUint16`
+- `mergeUint16ToFloat32` / `splitFloat32ToUint16`
+- `mergeUint16ToInt64` / `splitInt64ToUint16`
+- `mergeUint16ToUint64` / `splitUint64ToUint16`
+- `mergeUint16ToDouble` / `splitDoubleToUint16`
+- `splitStringToUint16` / `mergeUint16ToString` (ASCII)
+- `doubleBytes()` — tamaño de `double` en bytes (`4` en AVR, `8` en el resto)
 
 **Bits (sobre `uint16_t`)**
 
-* `setBit(data, posicion)`
-* `clearBit(data, posicion)`
-* `readBit(data, posicion)`
-* `toggleBit(data, posicion)`
+- `setBit(data, posicion)`
+- `clearBit(data, posicion)`
+- `readBit(data, posicion)`
+- `toggleBit(data, posicion)`
+
+Las posiciones válidas son `0..15`. Si se pasa una posición fuera de rango, la función devuelve el valor sin modificar (`readBit` devuelve `false`).
 
 Cada conversión de 32 y 64 bits tiene además una sobrecarga con un último argumento `DataConversion::Order` (`ABCD`, `CDAB`, `BADC` o `DCBA`). La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
 
@@ -190,16 +292,14 @@ DataConversion::splitUint32ToUint16(0x12345678u, alta, baja, DataConversion::Ord
 // alta = 0x5678, baja = 0x1234
 ```
 
-Las posiciones válidas son `0..15`. Si se pasa una posición fuera de rango, la función devuelve el valor sin modificar (`readBit` devuelve `false`).
-
 ## Ejemplos
 
 En `examples/` hay un ejemplo por carpeta, como pide el IDE de Arduino:
 
-* `NewBitManipulation` — **el único que corre en cualquier placa**, incluido Arduino Uno: solo usa `Serial`.
-* `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
-* `ExampleAll` — demostración completa de todas las conversiones y de los bits.
-* `SplitMerge*` — un ejemplo por cada tipo de dato.
+- `NewBitManipulation` — **el único que corre en cualquier placa**, incluido Arduino Uno: solo usa `Serial`.
+- `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
+- `ExampleAll` — demostración completa de todas las conversiones y de los bits.
+- `SplitMerge*` — un ejemplo por cada tipo de dato.
 
 Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) y WiFi, así que **necesitan ESP8266 o ESP32**; no funcionan en AVR.
 
@@ -208,7 +308,7 @@ Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp826
 La librería no tiene `setup()`/`loop()` propios, por eso el comando es `pio test` (no `pio run`, que antes fallaba al enlazar):
 
 ```bash
-pio test -e native                      # 17 tests en la PC, con UBSan y ASan
+pio test -e native                      # 27 tests en la PC, con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
@@ -216,17 +316,19 @@ pio test -e uno --without-uploading     # solo compila, sin placa
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```
 
-Los tests cubren la ida y vuelta de todos los tipos, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
+Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de registro, la compatibilidad con Rapid Scada, las cadenas ASCII, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
 
 ## Bibliografía
 
-* [Modbus Organization — especificaciones del protocolo](https://modbus.org/ "Modbus Application Protocol V1.1b3"): define el registro de retención como palabra de 16 bits big-endian. Es la norma que sigue la librería para los bytes *dentro* de cada registro.
-* [National Instruments — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "¿Qué es el protocolo Modbus y cómo funciona?"): tipos de registro y convenciones de orden de palabras para valores de 32 bits.
-* [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26 "Modbus tips"): ejemplos de los layouts ABCD / CDAB / BADC / DCBA que implementa `Order`.
-* [Luis Llamas — Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables"): origen de la tabla de tamaños.
-* [Rapid Scada v6 — `ModbusUtils.ApplyByteOrder`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ModbusUtils.cs "ApplyByteOrder"): la permutación de bytes que se aplica a los registros.
-* [Rapid Scada v6 — `ElemGroup.GetElemVal`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ElemGroup.cs "GetElemVal"): cómo se convierte el buffer permutado con `BitConverter`.
-* [Documentación de Rapid Scada](https://rapidscada.org/documentation/ "Rapid Scada docs"): referencia general de configuración.
+- [Modbus Organization — especificaciones del protocolo](https://www.modbus.org/specifications "Modbus Application Protocol V1.1b3"): define el registro de retención como palabra de 16 bits big-endian (§4.3) y los límites de las funciones 03 y 16.
+- [National Instruments — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "¿Qué es el protocolo Modbus y cómo funciona?"): tipos de registro y convenciones de orden de palabras.
+- [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26 "Modbus tips"): ejemplos de los layouts `ABCD`/`CDAB`/`BADC`/`DCBA`.
+- [Luis Llamas — Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables"): origen de la tabla de tamaños.
+- [Rapid Scada v6 — `ModbusUtils.ApplyByteOrder`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ModbusUtils.cs "ApplyByteOrder"): la permutación de bytes que se aplica a los registros.
+- [Rapid Scada v6 — `ElemGroup.GetElemVal`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ElemGroup.cs "GetElemVal"): cómo se convierte el buffer permutado con `BitConverter`.
+- [Documentación de Rapid Scada](https://rapidscada.org/documentation/ "Rapid Scada docs"): referencia general de configuración.
+
+> Nota: el PDF oficial de la especificación se descarga desde modbus.org aceptando su licencia, por eso no se enlaza directamente.
 
 ## Historial de cambios
 
@@ -234,8 +336,12 @@ Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Colaboradores
 
-* **Fernando Montes de Oca** — autor y mantenedor.
-* **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High) — colaborador de IA: revisión de código, las correcciones de memoria y comportamiento indefinido de la 1.1.0, el orden de registros configurable, la batería de tests con Unity y la documentación de la 1.2.0.
+- **Fernando Montes de Oca** — autor y mantenedor.
+- **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High) — colaborador de IA: revisión de código, las correcciones de memoria y comportamiento indefinido de la 1.1.0, el orden de registros configurable, la batería de tests con Unity y la documentación de la 1.2.0.
+
+## Contribuir
+
+Las contribuciones son bienvenidas: abrí un issue o mandá un pull request. Si agregás un tipo de dato o un orden nuevo, agregá su test en `test/test_dataconversion/` y actualizá la tabla de auditoría.
 
 ## Licencia
 

@@ -6,6 +6,28 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.3.0] - 2026-11-28
+
+### Agregado
+
+- `splitStringToUint16()` y `mergeUint16ToString()`: empaquetan y recuperan
+  cadenas ASCII con dos caracteres por registro, el primero en el byte alto.
+  Con esto la librería cubre 1, 8, 16, 32 y 64 bits y texto: cualquier dato
+  que pueda viajar en registros de retención y volver.
+- Sección de auditoría contra la *MODBUS Application Protocol Specification
+  V1.1b3* en el README (en inglés y en español).
+
+### Documentado
+
+- Diferencia entre una bobina (FC 01/05/15, empaquetada 8 por byte) y un
+  booleano dentro de un registro de retención: los helpers de `bool` de la
+  librería son para lo segundo.
+- Límites de petición de la especificación: FC 03 hasta 125 registros, FC 16
+  hasta 123.
+- Qué define la especificación (orden de bytes, tamaño de registro) y qué no
+  (tipos de 32/64 bits, DATETIME, BCD).
+- README_es.md reescrito completo, con paridad con el README en inglés.
+
 ## [1.2.0] - 2026-11-28
 
 ### Agregado

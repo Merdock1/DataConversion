@@ -134,6 +134,65 @@ void DataConversion::splitUint16ToUint8(uint16_t valueUi16, uint8_t &firstUi8Val
     secondUi8Value = (uint8_t)(valueUi16 & 0xFFu);
 }
 
+// Empaqueta una cadena ASCII en registros: dos caracteres por registro,
+// el primero en el byte mas significativo (convencion Modbus).
+uint16_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount)
+{
+    uint16_t written = 0;
+    if (words == nullptr || wordCount == 0) {
+        return 0;
+    }
+
+    for (uint16_t i = 0; i < wordCount; ++i) {
+        uint8_t high = 0;
+        uint8_t low = 0;
+
+        if (text != nullptr && text[written] != '\0') {
+            high = (uint8_t)text[written];
+            ++written;
+        }
+        if (text != nullptr && text[written] != '\0') {
+            low = (uint8_t)text[written];
+            ++written;
+        }
+        words[i] = (uint16_t)(((uint16_t)high << 8) | (uint16_t)low);
+    }
+    return written;
+}
+
+// Reconstruye una cadena ASCII desde registros. Corta en el primer byte nulo.
+size_t DataConversion::mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize)
+{
+    size_t written = 0;
+    if (dest == nullptr || destSize == 0) {
+        return 0;
+    }
+
+    if (words != nullptr) {
+        for (uint16_t i = 0; i < wordCount && (written + 1) < destSize; ++i) {
+            const char high = (char)(uint8_t)(words[i] >> 8);
+            if (high == '\0') {
+                break;
+            }
+            dest[written] = high;
+            ++written;
+
+            if ((written + 1) >= destSize) {
+                break;
+            }
+            const char low = (char)(uint8_t)(words[i] & 0xFFu);
+            if (low == '\0') {
+                break;
+            }
+            dest[written] = low;
+            ++written;
+        }
+    }
+
+    dest[written] = '\0';
+    return written;
+}
+
 // ---------------------------------------------------------------------------
 // 32 bits (2 registros)
 // ---------------------------------------------------------------------------

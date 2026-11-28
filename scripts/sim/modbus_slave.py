@@ -67,6 +67,8 @@ class ModbusSlave:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
             if byte_count != count * 2:
                 return self._exception(pdu, EX_ILLEGAL_VALUE)
+            if len(pdu) < 6 + byte_count:
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
             if not self._check_range(address, count):
                 return self._exception(pdu, EX_ILLEGAL_ADDRESS)
             payload = pdu[6:6 + byte_count]

@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.." || exit 1
 
 BOARD_ESP32="esp32doit-devkit-v1"
 BOARD_AVR="uno"
-MODBUS_DEPS="lib_deps=https://github.com/emelianov/modbus-esp8266.git"
+MODBUS_DEPS="lib_deps=https://github.com/emelianov/modbus-esp8266.git#4.1.0"
 
 filtro="${1:-}"
 pasan=0

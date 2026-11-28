@@ -44,6 +44,7 @@ inline int64_t asInt64(uint64_t value)
 // En AVR (`double` de 4 bytes, igual a `float`) el valor util vive en los 32
 // bits bajos y los altos quedan en cero, sin depender del endianness.
 #if defined(__SIZEOF_DOUBLE__) && (__SIZEOF_DOUBLE__ == 8)
+// double de 64 bits (ESP8266, ESP32, STM32, PC): patron IEEE 754 completo.
 inline uint64_t doubleToBits(double value)
 {
     uint64_t bits = 0;
@@ -57,9 +58,10 @@ inline double bitsToDouble(uint64_t bits)
     memcpy(&value, &bits, sizeof(value));
     return value;
 }
-#else
-static_assert(sizeof(double) == 4,
-              "plataforma sin __SIZEOF_DOUBLE__ y con double distinto de 4 bytes");
+#elif defined(__SIZEOF_DOUBLE__)
+// double de 4 bytes (AVR): el valor util vive en los 32 bits bajos.
+static_assert(sizeof(double) == 4, "double de 4 bytes esperado en esta plataforma");
+
 inline uint64_t doubleToBits(double value)
 {
     uint32_t low = 0;
@@ -72,6 +74,34 @@ inline double bitsToDouble(uint64_t bits)
     const uint32_t low = (uint32_t)bits;
     double value = 0.0;
     memcpy(&value, &low, sizeof(low));
+    return value;
+}
+#else
+// Compilador que no define __SIZEOF_DOUBLE__ (por ejemplo MSVC): se decide
+// con sizeof(double), que igual es constante de compilacion. Las dos ramas
+// copian tamanos correctos, asi que ninguna puede desbordar.
+inline uint64_t doubleToBits(double value)
+{
+    uint64_t bits = 0;
+    if (sizeof(double) >= sizeof(uint64_t)) {
+        memcpy(&bits, &value, sizeof(bits));
+    } else {
+        uint32_t low = 0;
+        memcpy(&low, &value, sizeof(low));
+        bits = (uint64_t)low;
+    }
+    return bits;
+}
+
+inline double bitsToDouble(uint64_t bits)
+{
+    double value = 0.0;
+    if (sizeof(value) >= sizeof(uint64_t)) {
+        memcpy(&value, &bits, sizeof(value));
+    } else {
+        const uint32_t low = (uint32_t)bits;
+        memcpy(&value, &low, sizeof(low));
+    }
     return value;
 }
 #endif
@@ -175,9 +205,9 @@ void DataConversion::splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_
 
 // Empaqueta una cadena ASCII en registros: dos caracteres por registro,
 // el primero en el byte mas significativo (convencion Modbus).
-uint16_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount)
+size_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount)
 {
-    uint16_t written = 0;
+    size_t written = 0;
     if (words == nullptr || wordCount == 0) {
         return 0;
     }

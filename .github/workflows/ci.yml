@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: read
+
 on:
   push:
     branches: [main]
@@ -65,7 +68,7 @@ jobs:
           path: ~/.platformio
           key: pio-examples-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
 
-      - name: Compilar los 11 ejemplos
+      - name: Compilar los 13 ejemplos
         run: ./scripts/build_examples.sh
 
   simulacion:

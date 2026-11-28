@@ -484,7 +484,7 @@ static void test_string_round_trip(void)
 
     // Dos caracteres por registro, el primero en el byte alto.
     const uint16_t packed = DataConversion::splitStringToUint16("AB", w, 4);
-    TEST_ASSERT_EQUAL_UINT16(2, packed);
+    TEST_ASSERT_EQUAL_size_t(2, packed);
     TEST_ASSERT_EQUAL_HEX16(0x4142, w[0]);
     TEST_ASSERT_EQUAL_HEX16(0x0000, w[1]);
     TEST_ASSERT_EQUAL_HEX16(0x0000, w[2]);
@@ -512,7 +512,7 @@ static void test_string_truncation(void)
     char out[8];
 
     // "ABCDE" no entra en 2 registros: se trunca a "ABCD".
-    TEST_ASSERT_EQUAL_UINT16(4, DataConversion::splitStringToUint16("ABCDE", w, 2));
+    TEST_ASSERT_EQUAL_size_t(4, DataConversion::splitStringToUint16("ABCDE", w, 2));
     DataConversion::mergeUint16ToString(w, 2, out, sizeof(out));
     TEST_ASSERT_EQUAL_STRING("ABCD", out);
 
@@ -528,14 +528,14 @@ static void test_string_edge_cases(void)
     char out[4] = {'x', 'x', 'x', 'x'};
 
     // Cadena vacia: todo queda en cero.
-    TEST_ASSERT_EQUAL_UINT16(0, DataConversion::splitStringToUint16("", w, 2));
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::splitStringToUint16("", w, 2));
     TEST_ASSERT_EQUAL_HEX16(0x0000, w[0]);
     TEST_ASSERT_EQUAL_HEX16(0x0000, w[1]);
     TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(w, 2, out, sizeof(out)));
     TEST_ASSERT_EQUAL_STRING("", out);
 
     // Punteros nulos: no se accede a memoria invalida.
-    TEST_ASSERT_EQUAL_UINT16(0, DataConversion::splitStringToUint16(nullptr, w, 2));
+    TEST_ASSERT_EQUAL_size_t(0, DataConversion::splitStringToUint16(nullptr, w, 2));
     TEST_ASSERT_EQUAL_size_t(0, DataConversion::mergeUint16ToString(nullptr, 2, out, sizeof(out)));
     TEST_ASSERT_EQUAL_STRING("", out);
 

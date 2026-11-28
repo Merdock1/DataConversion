@@ -6,6 +6,35 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.5.2] - 2026-11-28
+
+### Corregido
+
+- `splitStringToUint16()` usaba un contador `uint16_t`, que daba la vuelta
+  pasados los 65535 caracteres y devolvía una cuenta errónea. El contador y el
+  tipo de retorno ahora son `size_t`.
+- `modbus_slave.py`: una petición FC 16 cuyo payload era más corto que
+  `byte_count` lanzaba `struct.error`; ahora responde excepción 03.
+- `doubleToBits()`/`bitsToDouble()`: un compilador que no define
+  `__SIZEOF_DOUBLE__` (MSVC) chocaba con un `static_assert`. Ahora hay un
+  fallback seguro que decide con `sizeof(double)`, con copias del tamaño
+  correcto en las dos ramas.
+- CI: el paso de ejemplos decía "11 ejemplos"; hay 13.
+
+### Cambiado
+
+- La CI declara `permissions: contents: read`.
+- `scripts/build_examples.sh` fija modbus-esp8266 en el tag `4.1.0` en lugar de
+  seguir la rama por defecto.
+
+### Seguridad
+
+- La auditoría encontró credenciales WiFi reales en el historial (commits
+  `545f477`, `8636683`, `23fd7e3`, `7ba6354` del 2023-06-19, en
+  `include/*.cpp` y el README de esa época). El árbol actual solo tiene
+  placeholders. **Hay que cambiar la contraseña de esa red**; purgar el
+  historial con `git filter-repo` es opcional y reescribe todos los tags.
+
 ## [1.5.1] - 2026-11-28
 
 ### Corregido

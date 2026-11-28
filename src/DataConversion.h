@@ -118,7 +118,7 @@ public:
      * @param wordCount Cantidad de registros a escribir.
      * @return La cantidad de caracteres empaquetados (sin contar el '\0').
      */
-    static uint16_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);
+    static size_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);
 
     /**
      * Reconstruye una cadena ASCII a partir de registros de 16 bits.

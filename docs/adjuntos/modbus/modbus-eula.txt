@@ -1,7 +1,9 @@
 MODBUS Organization - END-USER LICENSE AGREEMENT (EULA)
 
-Este archivo acompana a los PDFs de esta carpeta, como exige la seccion 1
-("Reproduction and Distribution") de la propia licencia:
+EN: This file accompanies the PDFs in this folder, as required by section 1
+    ("Reproduction and Distribution") of the licence itself:
+ES: Este archivo acompana a los PDFs de esta carpeta, como exige la seccion 1
+    ("Reproduction and Distribution") de la propia licencia:
 
   "You may reproduce and distribute an unlimited number of copies of the
    SOFTWARE PRODUCT; provided that each copy shall be a true and complete

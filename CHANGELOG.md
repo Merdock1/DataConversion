@@ -1,140 +1,134 @@
-# Historial de cambios
+# Changelog
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
-versionado sigue [SemVer](https://semver.org/lang/es/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
+the versioning follows [SemVer](https://semver.org/).
 
-Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
-**DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
+Versions 1.1.0 and 1.2.0 were developed with the collaboration of
+**DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
 ## [1.4.2] - 2026-11-28
 
-### Agregado
+### Added
 
-- `scripts/sim/`: prueba de integración con un esclavo Modbus TCP en Python
-  (`modbus_slave.py`, sin dependencias) y un maestro en C++ con g++
-  (`rmw_master.cpp`) que usa la librería y verifica las tramas reales.
-- `run_sim.sh` y un job de CI que ejecuta la simulación en cada push.
+- `scripts/sim/`: integration test with a Modbus TCP slave written in Python
+  (`modbus_slave.py`, no dependencies) and a C++ master built with g++
+  (`rmw_master.cpp`) that links the library and checks the real frames.
+- `run_sim.sh` and a CI job that runs the simulation on every push.
 
-### Documentado
+### Documented
 
-- Sección de prueba de integración en ambos README: qué verifica y cómo
-  correrla.
+- Integration test section in both READMEs: what it checks and how to run it.
 
 ## [1.4.1] - 2026-11-28
 
-### Agregado
+### Added
 
-- Ejemplo `ReadModifyWrite`: maestro Modbus TCP que lee un registro de un
-  equipo remoto, cambia uno de sus 16 estados y escribe la palabra completa de
-  vuelta (FC 03 + FC 06), con una máquina de estados que no encima pedidos.
+- `ReadModifyWrite` example: a Modbus TCP master that reads a register from a
+  remote device, changes one of its 16 states and writes the whole word back
+  (FC 03 + FC 06), with a state machine that does not stack requests.
 
-### Documentado
+### Documented
 
-- Recomendación **leer, modificar, escribir**: Modbus no permite escribir un
-  bit suelto de un registro de retención, así que cambiar un estado exige
-  leer el registro completo, modificarlo en memoria y escribirlo de vuelta.
-  Se explica por qué escribir sin leer pierde cambios y por qué cada registro
-  debe tener un solo dueño.
+- **Read, modify, write** recommendation: Modbus cannot write a single bit of a
+  holding register, so changing one state requires reading the whole register,
+  modifying it in memory and writing it back. It explains why writing without
+  reading loses changes and why each register should have a single owner.
 
 ## [1.4.0] - 2026-11-28
 
-### Agregado
+### Added
 
-- `mergeBoolsToUint16()` y `splitUint16ToBools()`: empaquetan y extraen hasta
-  16 estados de 1 bit en un mismo registro de retención (bit 0 = primer
-  estado). Es el patrón de muchos equipos que guardan alarmas y estados en un
-  HR en lugar de usar bobinas.
-- Ejemplo `BitStatesInRegister`: 16 estados dentro de un HR, editados bit a
-  bit y empaquetados de una vez. Corre en cualquier placa, incluido Arduino Uno.
-- 4 tests nuevos (total 31).
+- `mergeBoolsToUint16()` and `splitUint16ToBools()`: pack and extract up to 16
+  one-bit states in the same holding register (bit 0 = first state). This is the
+  pattern of many devices that keep alarms and states in a HR instead of using
+  coils.
+- `BitStatesInRegister` example: 16 states inside one HR, edited bit by bit and
+  packed at once. Runs on any board, including an Arduino Uno.
+- 4 new tests (31 total).
 
-### Documentado
+### Documented
 
-- Sección "1 bit dentro de un registro de retención" en ambos README, con las
-  dos formas del patrón: un estado por registro (0/1) y 16 estados
-  empaquetados.
+- "1 bit inside a holding register" section in both READMEs, with the two shapes
+  of the pattern: one state per register (0/1) and 16 packed states.
 
 ## [1.3.0] - 2026-11-28
 
-### Agregado
+### Added
 
-- `splitStringToUint16()` y `mergeUint16ToString()`: empaquetan y recuperan
-  cadenas ASCII con dos caracteres por registro, el primero en el byte alto.
-  Con esto la librería cubre 1, 8, 16, 32 y 64 bits y texto: cualquier dato
-  que pueda viajar en registros de retención y volver.
-- Sección de auditoría contra la *MODBUS Application Protocol Specification
-  V1.1b3* en el README (en inglés y en español).
+- `splitStringToUint16()` and `mergeUint16ToString()`: pack and recover ASCII
+  strings with two characters per register, the first one in the high byte.
+  With this the library covers 1, 8, 16, 32 and 64 bits and text: any value that
+  can travel in holding registers and come back.
+- Audit section against the *MODBUS Application Protocol Specification V1.1b3*
+  in the README (English and Spanish).
 
-### Documentado
+### Documented
 
-- Diferencia entre una bobina (FC 01/05/15, empaquetada 8 por byte) y un
-  booleano dentro de un registro de retención: los helpers de `bool` de la
-  librería son para lo segundo.
-- Límites de petición de la especificación: FC 03 hasta 125 registros, FC 16
-  hasta 123.
-- Qué define la especificación (orden de bytes, tamaño de registro) y qué no
-  (tipos de 32/64 bits, DATETIME, BCD).
-- README_es.md reescrito completo, con paridad con el README en inglés.
+- The difference between a coil (FC 01/05/15, packed 8 per byte) and a boolean
+  inside a holding register: the library's `bool` helpers are for the latter.
+- Specification request limits: FC 03 up to 125 registers, FC 16 up to 123.
+- What the specification defines (byte order, register size) and what it does
+  not (32/64-bit types, DATETIME, BCD).
+- `README_es.md` rewritten in full, with parity with the English README.
 
 ## [1.2.0] - 2026-11-28
 
-### Agregado
+### Added
 
-- `DataConversion::Order` con los cuatro órdenes de registro que se usan en
-  Modbus (`ABCD`, `CDAB`, `BADC`, `DCBA`) y sobrecargas para todas las
-  conversiones de 32 y 64 bits. `ABCD` sigue siendo el valor por defecto, así
-  que el código existente no cambia.
-- `mergeBoolToUint16()` y `splitUint16ToBool()` para valores de 1 bit
-  (bobinas/booleanos), completando la cobertura de 1, 8, 16, 32 y 64 bits.
-- Tabla de equivalencia entre `Order` y el campo `byteOrder` del driver Modbus
-  de Rapid Scada, con el algoritmo de Rapid Scada replicado en los tests.
+- `DataConversion::Order` with the four register orders used in Modbus (`ABCD`,
+  `CDAB`, `BADC`, `DCBA`) and overloads for every 32 and 64-bit conversion.
+  `ABCD` remains the default, so existing code is unchanged.
+- `mergeBoolToUint16()` and `splitUint16ToBool()` for 1-bit values
+  (coils/booleans), completing the 1, 8, 16, 32 and 64-bit coverage.
+- Equivalence table between `Order` and the `byteOrder` field of the Rapid Scada
+  Modbus driver, with the Rapid Scada algorithm reproduced in the tests.
 
-### Documentado
+### Documented
 
-- Modelo de transporte Modbus: el registro de 16 bits es big-endian por
-  protocolo; la librería solo elige el orden de los registros.
-- Tabla de tipos por tamaño (1, 8, 16, 32 y 64 bits) y de plataformas
-  soportadas (AVR, ESP8266, ESP32, STM32 y PC).
-- Bibliografía revisada: se reemplazó el enlace de Schneider Electric (devuelve
-  403) por la especificación oficial de Modbus y por el código fuente de
-  Rapid Scada.
-- Comentarios obsoletos de los ejemplos ("estas funciones son redundantes",
-  "usadas en bitRead/bitWrite").
-- `test/README` describe los 24 tests reales, en lugar del texto de plantilla
-  de PlatformIO. Se eliminaron `include/` y `lib/`, que solo contenían los
-  README de plantilla y no se usan en una librería de Arduino.
+- Modbus transport model: the 16-bit register is big-endian by protocol; the
+  library only chooses the order of the registers.
+- Type table by size (1, 8, 16, 32 and 64 bits) and supported platforms (AVR,
+  ESP8266, ESP32, STM32 and PC).
+- References reviewed: the Schneider Electric link (403) was replaced by the
+  official Modbus specification and by the Rapid Scada source code.
+- Outdated example comments ("these functions are redundant", "used in
+  bitRead/bitWrite").
+- `test/README` describes the 24 actual tests instead of the PlatformIO
+  template text. `include/` and `lib/` were removed: they only held template
+  READMEs and are not used by an Arduino library.
 
 ## [1.1.0] - 2026-11-28
 
-### Corregido
+### Fixed
 
-- **Crítico:** `splitDoubleToUint16()` leía 8 bytes de un `double` de 4 bytes
-  en AVR (lectura fuera de límites). Ahora copia solo `sizeof(double)`.
-- `mergeUint16ToInt32()` y `mergeUint16ToInt64()` desplazaban valores con signo:
-  comportamiento indefinido cuando cambiaba el bit 31/63.
-- `setBit()`, `clearBit()` y `toggleBit()` usaban `1 << 15` con `int` de 16 bits
-  en AVR: comportamiento indefinido.
-- `float` y `double` se convertían con `reinterpret_cast` y `union`, violando
-  las reglas de strict aliasing; ahora usan `memcpy`.
+- **Critical:** `splitDoubleToUint16()` read 8 bytes from a 4-byte `double` on
+  AVR (out-of-bounds read). It now copies only `sizeof(double)`.
+- `mergeUint16ToInt32()` and `mergeUint16ToInt64()` shifted signed values:
+  undefined behaviour when bit 31/63 changed.
+- `setBit()`, `clearBit()` and `toggleBit()` used `1 << 15` with a 16-bit `int`
+  on AVR: undefined behaviour.
+- `float` and `double` were converted with `reinterpret_cast` and `union`,
+  violating strict aliasing; they now use `memcpy`.
 
-### Cambiado
+### Changed
 
-- La librería ya no depende de `Arduino.h`: se compila como C++ estándar.
-- Estructura al formato de librería de Arduino 1.5 (`library.properties`,
-  `keywords.txt` y `examples/` en la raíz). El `.zip` ya instala correctamente.
-- `keywords.txt`: la clase es `KEYWORD1` y los métodos `KEYWORD2`.
-- `platformio.ini` orientado a `pio test` (una librería no tiene `main()`, por
-  eso `pio run` fallaba al enlazar).
+- The library no longer depends on `Arduino.h`: it compiles as standard C++.
+- Layout moved to the Arduino 1.5 library specification
+  (`library.properties`, `keywords.txt` and `examples/` at the root). The `.zip`
+  now installs correctly.
+- `keywords.txt`: the class is `KEYWORD1` and the methods are `KEYWORD2`.
+- `platformio.ini` aimed at `pio test` (a library has no `main()`, which is why
+  `pio run` failed to link).
 
-### Agregado
+### Added
 
-- `doubleBytes()` para consultar el tamaño de `double` en tiempo de ejecución.
-- 24 tests con Unity, ejecutables en el host con UBSan y ASan.
-- `scripts/build_examples.sh` y CI que compila AVR, ESP8266, ESP32, STM32 y los
-  11 ejemplos.
-- README y README_es corregidos: ejemplo 3 (`setBit` sobre un bit ya encendido),
-  placas soportadas por cada ejemplo y el caso `double` en AVR.
+- `doubleBytes()` to query the size of `double` at runtime.
+- 24 Unity tests, runnable on the host with UBSan and ASan.
+- `scripts/build_examples.sh` and CI that compiles AVR, ESP8266, ESP32, STM32
+  and the 11 examples.
+- README and README_es fixed: example 3 (`setBit` on a bit that was already on),
+  the boards each example needs and the `double` case on AVR.
 
 ## [1.0.0]
 
-- Versión inicial: conversiones de 8, 16, 32 y 64 bits y manipulación de bits.
+- Initial version: 8, 16, 32 and 64-bit conversions and bit manipulation.

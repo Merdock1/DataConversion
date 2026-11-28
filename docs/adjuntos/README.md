@@ -1,20 +1,19 @@
-# Adjuntos: PDFs y documentación técnica
+# Attachments: PDFs and technical documentation
 
-Acá van los documentos binarios o de referencia que no son Markdown: PDFs de
-hojas de datos, manuales de equipos, notas de aplicación, planillas de mapas de
-registros, capturas de pantalla.
+This is where binary or reference material goes: datasheets, equipment manuals,
+application notes, register-map spreadsheets, screenshots.
 
-## Estructura
+## Structure
 
 ```
 docs/adjuntos/
-├── modbus/        especificaciones oficiales del protocolo (ya cargadas, ver su README)
-├── equipos/       manuales y datasheets por equipo
-├── rapidscada/    documentación del SCADA
-└── capturas/      imágenes que se usan en las páginas de docs/
+├── modbus/        official protocol specifications (already loaded, see its README)
+├── equipos/       manuals and datasheets per device
+├── rapidscada/    SCADA documentation
+└── capturas/      images used by the pages in docs/
 ```
 
-Para un equipo puntual, usá una subcarpeta por modelo:
+For a specific device, use one folder per model:
 
 ```
 docs/adjuntos/equipos/
@@ -25,62 +24,60 @@ docs/adjuntos/equipos/
     └── VFD-manual-modbus.pdf
 ```
 
-## Convención de nombres
+## Naming convention
 
-- minúsculas y guiones: `max31865-datasheet.pdf`, no `MAX31865 DataSheet (1).PDF`
-- sin espacios ni acentos (evita problemas al enlazar y en Windows)
-- si hay versiones: `-rev2`, `-2024-05`
-- descriptivo del contenido, no del origen: `vfd-manual-modbus.pdf` antes que
+- lowercase and hyphens: `max31865-datasheet.pdf`, not `MAX31865 DataSheet (1).PDF`
+- no spaces or accents (avoids problems when linking and on Windows)
+- versions: `-rev2`, `-2024-05`
+- descriptive of the content, not the origin: `vfd-manual-modbus.pdf` rather than
   `manual2.pdf`
 
-## Tamaño: la regla importante
+## Size: the important rule
 
-Git guarda **cada versión de cada binario para siempre**. Un PDF de 20 MB que
-reemplazás tres veces deja 80 MB en el historial aunque el archivo actual pese
-20.
+Git stores **every version of every binary forever**. A 20 MB PDF replaced three
+times leaves 80 MB in the history even if the current file is 20 MB.
 
-- **Hasta ~5 MB**: está bien, va en el repo.
-- **Más de 5 MB**: mejor un enlace en el Markdown, o Git LFS.
-- **Más de 20 MB**: no lo subas al repo; enlazalo.
+- **Up to ~5 MB**: fine, keep it in the repository.
+- **More than 5 MB**: prefer a link in the Markdown, or Git LFS.
+- **More than 20 MB**: do not commit it; link it.
 
-Si un PDF ya está en el historial y querés sacarlo, alcanza con borrarlo del
-árbol: el historial lo conserva. Para eliminarlo de verdad hay que reescribir
-la historia con `git filter-repo`, que es una operación destructiva.
+If a PDF is already in history and you want it out, deleting it from the tree is
+not enough: history keeps it. Removing it for real means rewriting history with
+`git filter-repo`, which is destructive.
 
-## Licencias
+## Licences
 
-Ojo con redistribuir documentos de terceros:
+Be careful when redistributing third-party documents:
 
-- Los **datasheets** de fabricantes suelen permitir su distribución íntegra,
-  pero conviene citar la fuente y no modificar el archivo.
-- La **especificación de Modbus** está bajo una EULA de Modbus Organization /
-  Schneider Automation. Permite reproducir copias completas, con los avisos de
-  copyright, y **acompañadas de la EULA**. Si la subís, agregá también
-  `modbus-eula.txt` en la misma carpeta. Si no querés esa responsabilidad,
-  enlazá a [modbus.org/specifications](https://www.modbus.org/specifications),
-  que es lo que hacemos en `docs/`.
-- Los manuales de equipos que compraste: revisá si tienen marca de confidencial.
+- Manufacturer **datasheets** usually allow full distribution, but cite the
+  source and do not modify the file.
+- The **Modbus specification** is under a Modbus Organization / Schneider
+  Automation EULA. It allows complete copies, with the copyright notices, and
+  **accompanied by the EULA**. See [`modbus/modbus-eula.txt`](modbus/modbus-eula.txt).
+  If you would rather not take that on, link to
+  [modbus.org/specifications](https://www.modbus.org/specifications).
+- Manuals of equipment you bought: check whether they are marked confidential.
 
-## Cómo enlazarlos
+## How to link them
 
-Desde un archivo en `docs/es/modbus/`, la ruta relativa a los adjuntos es:
+From a file in `docs/en/modbus/`, the relative path to the attachments is:
 
 ```markdown
-[Hoja de datos del MAX31865](../../adjuntos/equipos/max31865/MAX31865-datasheet.pdf)
+[MAX31865 datasheet](../../adjuntos/equipos/max31865/MAX31865-datasheet.pdf)
 ```
 
-Desde el `README.md` de la raíz:
+From the root `README.md`:
 
 ```markdown
-[Hoja de datos](docs/adjuntos/equipos/max31865/MAX31865-datasheet.pdf)
+[Datasheet](docs/adjuntos/equipos/max31865/MAX31865-datasheet.pdf)
 ```
 
-Los PDFs se abren en el visor de GitHub sin descargarlos, así que enlazarlos
-directo funciona bien.
+GitHub opens PDFs in its viewer without downloading them, so direct links work
+well.
 
-## Lo que NO va acá
+## What does NOT go here
 
-- Fotos o capturas que ya están en el README: esas van en `resource/`.
-- Código: va en `src/` o `examples/`.
-- Documentación escrita en Markdown: va en `docs/en/modbus/` o
-  `docs/es/modbus/`, no en `adjuntos/`.
+- Images already used by the README: those go in `resource/`.
+- Code: it goes in `src/` or `examples/`.
+- Documentation written in Markdown: it goes in `docs/en/modbus/` or
+  `docs/es/modbus/`, not in `adjuntos/`.

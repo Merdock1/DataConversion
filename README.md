@@ -459,7 +459,7 @@ The suite has 31 cases and covers round trips for every type, the four register 
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md) for the release history.
+See [CHANGELOG.md](CHANGELOG.md) for the release history ([español](CHANGELOG.es.md)).
 
 ## Credits
 

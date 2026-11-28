@@ -56,7 +56,7 @@ trama falla, lo dice la pila Modbus; la conversión es una función pura.
 ## Bibliografía
 
 Los documentos están en el repositorio, ver
-[el índice de especificaciones adjuntas](../../adjuntos/modbus/README.md):
+[el índice de especificaciones adjuntas](../../adjuntos/modbus/README.es.md):
 
 - [MODBUS Application Protocol Specification V1.1b3 (copia local)](../../adjuntos/modbus/modbusprotocolspecification.pdf) — §4.2 *Data Encoding* y los límites de FC 03/06/16.
 - [MODBUS over Serial Line V1.02 (copia local)](../../adjuntos/modbus/modbusoverserial.pdf) — tramado RTU y ASCII.

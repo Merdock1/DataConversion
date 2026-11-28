@@ -9,7 +9,7 @@ Cada registro de Modbus es una palabra de 16 bits. La librería empaqueta valore
 
 ## Documentación
 
-Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus](docs/es/modbus/protocolo.md) · [tipos de datos](docs/es/modbus/tipos-de-datos.md) · [orden de registros](docs/es/modbus/orden-de-registros.md) · [Rapid Scada](docs/es/modbus/rapidscada.md). Los adjuntos técnicos (hojas de datos, manuales, PDFs) van en [`docs/adjuntos/`](docs/adjuntos/README.md).
+Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus](docs/es/modbus/protocolo.md) · [tipos de datos](docs/es/modbus/tipos-de-datos.md) · [orden de registros](docs/es/modbus/orden-de-registros.md) · [Rapid Scada](docs/es/modbus/rapidscada.md). Los adjuntos técnicos (hojas de datos, manuales, PDFs) van en [`docs/adjuntos/`](docs/adjuntos/README.es.md).
 
 ## Características
 
@@ -397,7 +397,7 @@ Los tests cubren la ida y vuelta de todos los tipos, los cuatro órdenes de regi
 
 ## Historial de cambios
 
-Ver [CHANGELOG.md](CHANGELOG.md).
+Ver [CHANGELOG.es.md](CHANGELOG.es.md) ([English version](CHANGELOG.md)).
 
 ## Colaboradores
 

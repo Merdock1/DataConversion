@@ -6,6 +6,31 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [1.5.1] - 2026-11-28
+
+### Fixed
+
+- `splitDoubleToUint16()` documentation: on AVR only two of the four parts carry
+  data, but which two depends on the order — parts 3 and 4 with `ABCD`/`BADC`,
+  parts 1 and 2 with `CDAB`/`DCBA`.
+- `doubleToBits()`/`bitsToDouble()`: the 32/64-bit choice is made at compile
+  time with `__SIZEOF_DOUBLE__`. The discarded branch used to copy
+  `sizeof(double)` bytes into a `uint32_t`, which would overflow if it ever ran.
+- `ReadModifyWrite` example: it checks the value returned by `readHreg()` and
+  `writeHreg()` (0 means the request was rejected) and has its own reply
+  timeout, so it can no longer wait forever.
+- `modbus_slave.py`: an out-of-range quantity now answers exception 03
+  (illegal data value) instead of 02, and short frames no longer raise a Python
+  exception.
+- `test/README` said 24 tests; there are 31.
+- `keywords.txt`: added `Order` (`KEYWORD1`) and `ABCD`/`CDAB`/`BADC`/`DCBA`
+  (`LITERAL1`) so the Arduino IDE highlights them.
+
+### Documented
+
+- FC 22 *Mask Write Register* as the atomic alternative to read-modify-write,
+  with the masks to set and clear a bit, in both languages.
+
 ## [1.5.0] - 2026-11-28
 
 ### Added

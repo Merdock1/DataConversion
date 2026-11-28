@@ -6,6 +6,15 @@
 # Datatypes (KEYWORD1)
 #######################################
 DataConversion	KEYWORD1
+Order	KEYWORD1
+
+#######################################
+# Constants (LITERAL1)
+#######################################
+ABCD	LITERAL1
+CDAB	LITERAL1
+BADC	LITERAL1
+DCBA	LITERAL1
 
 #######################################
 # Methods and Functions (KEYWORD2)

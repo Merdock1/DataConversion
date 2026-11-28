@@ -55,6 +55,31 @@ escribirRegistro(REG, hr);                // 3) escribir la palabra completa
 
 Escribir sin leer antes pierde todos los estados que cambiaron mientras tanto.
 
+### Alternativa atómica: FC 22, Mask Write Register
+
+Si el equipo implementa **FC 22 (0x16) Mask Write Register** (§6.16 de la
+especificación), el servidor cambia solo los bits que le indicás y el maestro no
+necesita leer antes:
+
+```
+resultado = (actual AND and_mask) OR (or_mask AND NOT and_mask)
+```
+
+- para **encender** el bit 3: `and_mask = 0xFFF7`, `or_mask = 0x0008`;
+- para **apagarlo**: `and_mask = 0xFFF7`, `or_mask = 0x0000`.
+
+Es atómico desde el punto de vista del maestro: una sola petición, sin ventana
+de leer-modificar-escribir donde se pueda colar otra escritura. Las máscaras se
+calculan con las funciones de bits:
+
+```cpp
+const uint16_t andMask = DataConversion::clearBit(0xFFFF, 3); // 0xFFF7
+const uint16_t orMask  = DataConversion::setBit(0x0000, 3);   // 0x0008, o 0 para apagar
+```
+
+La librería no la envía: FC 22 pertenece a la pila Modbus, no a la conversión.
+No todos los equipos la implementan, así que conviene mirar su mapa de registros.
+
 ## Un solo dueño por registro
 
 Aun haciendo bien el leer-modificar-escribir, dos equipos que escriben el mismo

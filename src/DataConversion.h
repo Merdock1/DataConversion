@@ -264,8 +264,11 @@ public:
     /**
      * Splits a double value into four uint16_t parts.
      *
-     * En AVR (double de 4 bytes) solo las partes 3 y 4 llevan informacion;
-     * las partes 1 y 2 valen 0. Ver doubleBytes().
+     * En AVR (double de 4 bytes) solo dos de las cuatro partes llevan
+     * informacion y las otras dos valen 0. Cuales son depende del orden:
+     *   - con Order::ABCD (defecto) o BADC -> partes 3 y 4;
+     *   - con Order::CDAB o DCBA, que invierten los registros -> partes 1 y 2.
+     * Ver doubleBytes().
      *
      * @param dblValue The double value to split.
      * @param dblPart1 Reference to the resulting first part.

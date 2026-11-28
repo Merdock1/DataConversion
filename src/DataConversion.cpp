@@ -40,34 +40,41 @@ inline int64_t asInt64(uint64_t value)
 }
 
 // Empaca el patron de bits de un `double` en un entero de 64 bits.
-// En plataformas de 64 bits el resultado es el patron IEEE 754 completo.
-// En AVR (`double` de 4 bytes, igual a `float`) los 32 bits altos quedan en
-// cero y el valor util vive en las dos palabras menos significativas.
-// El patron se escribe siempre en los bits bajos, sin depender del endianness.
+// El tamano se resuelve en tiempo de compilacion: no queda rama muerta.
+// En AVR (`double` de 4 bytes, igual a `float`) el valor util vive en los 32
+// bits bajos y los altos quedan en cero, sin depender del endianness.
+#if defined(__SIZEOF_DOUBLE__) && (__SIZEOF_DOUBLE__ == 8)
 inline uint64_t doubleToBits(double value)
 {
-    if (sizeof(double) >= sizeof(uint64_t)) {
-        uint64_t bits = 0;
-        memcpy(&bits, &value, sizeof(bits));
-        return bits;
-    }
+    uint64_t bits = 0;
+    memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+inline double bitsToDouble(uint64_t bits)
+{
+    double value = 0.0;
+    memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+#else
+static_assert(sizeof(double) == 4,
+              "plataforma sin __SIZEOF_DOUBLE__ y con double distinto de 4 bytes");
+inline uint64_t doubleToBits(double value)
+{
     uint32_t low = 0;
-    memcpy(&low, &value, sizeof(double));
+    memcpy(&low, &value, sizeof(low));
     return (uint64_t)low;
 }
 
 inline double bitsToDouble(uint64_t bits)
 {
-    if (sizeof(double) >= sizeof(uint64_t)) {
-        double value = 0.0;
-        memcpy(&value, &bits, sizeof(value));
-        return value;
-    }
     const uint32_t low = (uint32_t)bits;
     double value = 0.0;
-    memcpy(&value, &low, sizeof(double));
+    memcpy(&value, &low, sizeof(low));
     return value;
 }
+#endif
 
 // Invierte los registros y/o los bytes de un valor de 2 o 4 registros.
 // La operacion es su propia inversa: sirve tanto para separar como para unir.

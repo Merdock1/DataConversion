@@ -18,6 +18,7 @@ import sys
 
 EX_ILLEGAL_FUNCTION = 0x01
 EX_ILLEGAL_ADDRESS = 0x02
+EX_ILLEGAL_VALUE = 0x03
 
 
 class ModbusSlave:
@@ -37,14 +38,20 @@ class ModbusSlave:
         function = pdu[0]
 
         if function == 0x03:  # Read Holding Registers
+            if len(pdu) < 5:
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
             address, count = struct.unpack(">HH", pdu[1:5])
-            if not self._check_range(address, count) or not (1 <= count <= 125):
+            if not (1 <= count <= 125):
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
+            if not self._check_range(address, count):
                 return self._exception(pdu, EX_ILLEGAL_ADDRESS)
             data = b"".join(struct.pack(">H", self.registers[address + i]) for i in range(count))
             self.log.append(f"FC03 read {count} reg(s) @ {address}")
             return bytes([function, len(data)]) + data
 
         if function == 0x06:  # Write Single Register
+            if len(pdu) < 5:
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
             address, value = struct.unpack(">HH", pdu[1:5])
             if not self._check_range(address, 1):
                 return self._exception(pdu, EX_ILLEGAL_ADDRESS)
@@ -53,10 +60,14 @@ class ModbusSlave:
             return pdu[:5]  # eco de la peticion
 
         if function == 0x10:  # Write Multiple Registers
+            if len(pdu) < 6:
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
             address, count, byte_count = struct.unpack(">HHB", pdu[1:6])
-            if not self._check_range(address, count) or not (1 <= count <= 123):
-                return self._exception(pdu, EX_ILLEGAL_ADDRESS)
+            if not (1 <= count <= 123):
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
             if byte_count != count * 2:
+                return self._exception(pdu, EX_ILLEGAL_VALUE)
+            if not self._check_range(address, count):
                 return self._exception(pdu, EX_ILLEGAL_ADDRESS)
             payload = pdu[6:6 + byte_count]
             values = [struct.unpack(">H", payload[2 * i:2 * i + 2])[0] for i in range(count)]
@@ -92,6 +103,8 @@ class ModbusSlave:
             pdu = self._recv_exact(connection, length - 1)
             if not pdu:
                 return
+            # pdu[0] es el function code; si no hay ninguno, se cierra.
+
 
             response_pdu = self.handle_pdu(pdu)
             for entry in self.log:

@@ -38,6 +38,7 @@ IPAddress remote(192, 168, 30, 13); // Modbus slave address
 const uint16_t REGISTER = 100;      // holding register to read/modify/write
 const uint8_t STATE_BIT = 3;        // which of the 16 states we toggle
 const unsigned long INTERVAL_MS = 5000;
+const unsigned long REPLY_TIMEOUT_MS = 5000; // no quedarse esperando para siempre
 
 // ---------------------------------------------------------------------------
 ModbusIP mb;
@@ -51,6 +52,7 @@ enum Step
 
 Step step = STEP_IDLE;
 unsigned long lastAction = 0;
+unsigned long requestSent = 0;
 
 uint16_t registerValue = 0; // what we read from the slave
 uint16_t newValue = 0;      // what we write back (old value + our change)
@@ -146,13 +148,28 @@ void loop()
     // STEP 1: read the whole register before touching it.
     readDone = false;
     failed = false;
-    mb.readHreg(remote, REGISTER, &registerValue, 1, cbRead);
+    // readHreg() returns the transaction id, or 0 if the request was rejected
+    // (for example, no free transaction slot). Without a transaction there is
+    // no callback, so waiting for one would hang.
+    if (mb.readHreg(remote, REGISTER, &registerValue, 1, cbRead) == 0)
+    {
+      Serial.println(F("read request rejected by the stack"));
+      step = STEP_IDLE;
+      break;
+    }
+    requestSent = millis();
     step = STEP_READING;
     break;
 
   case STEP_READING:
     if (!readDone && !failed)
     {
+      if (millis() - requestSent > REPLY_TIMEOUT_MS)
+      {
+        Serial.println(F("read timed out"));
+        mb.dropTransactions();
+        step = STEP_IDLE;
+      }
       return; // still waiting
     }
     if (failed)
@@ -173,13 +190,25 @@ void loop()
     // STEP 3: write the whole register back.
     writeDone = false;
     failed = false;
-    mb.writeHreg(remote, REGISTER, newValue, cbWrite);
+    if (mb.writeHreg(remote, REGISTER, newValue, cbWrite) == 0)
+    {
+      Serial.println(F("write request rejected by the stack"));
+      step = STEP_IDLE;
+      break;
+    }
+    requestSent = millis();
     step = STEP_WRITING;
     break;
 
   case STEP_WRITING:
     if (!writeDone && !failed)
     {
+      if (millis() - requestSent > REPLY_TIMEOUT_MS)
+      {
+        Serial.println(F("write timed out"));
+        mb.dropTransactions();
+        step = STEP_IDLE;
+      }
       return; // still waiting
     }
     if (writeDone)

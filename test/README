@@ -1,12 +1,13 @@
 # Tests
 
-`test_dataconversion/test_main.cpp` contiene 24 casos escritos con Unity:
+`test_dataconversion/test_main.cpp` contiene 31 casos escritos con Unity:
 
 - ida y vuelta de todos los tipos (8, 16, 32 y 64 bits);
 - los cuatro ordenes de registro (ABCD, CDAB, BADC, DCBA);
 - la compatibilidad con Rapid Scada, replicando su algoritmo
   (`ApplyByteOrder` + `BitConverter` little-endian);
-- el diseno de `double` en AVR y los casos limite de bits.
+- el diseno de `double` en AVR y los casos limite de bits;
+- cadenas ASCII y el empaquetado de 16 estados de 1 bit en un registro.
 
 Ejecutar:
 

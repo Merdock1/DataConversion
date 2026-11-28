@@ -54,6 +54,31 @@ writeHoldingRegister(REG, hr);            // 3) write the whole word back
 
 Writing without reading first loses every state that changed in between.
 
+### Atomic alternative: FC 22, Mask Write Register
+
+If the device implements **FC 22 (0x16) Mask Write Register** (§6.16 of the
+specification), the server changes only the bits you name and the master does
+not need to read first:
+
+```
+result = (current AND and_mask) OR (or_mask AND NOT and_mask)
+```
+
+* to **set** bit 3: `and_mask = 0xFFF7`, `or_mask = 0x0008`;
+* to **clear** bit 3: `and_mask = 0xFFF7`, `or_mask = 0x0000`.
+
+That is atomic from the master's point of view: one request, no
+read-modify-write window in which another write can slip in. The masks can be
+computed with the bit helpers:
+
+```cpp
+const uint16_t andMask = DataConversion::clearBit(0xFFFF, 3); // 0xFFF7
+const uint16_t orMask  = DataConversion::setBit(0x0000, 3);   // 0x0008, or 0 to clear
+```
+
+The library does not send it: FC 22 belongs to the Modbus stack, not to the
+conversion. Not every device implements it, so check its register map first.
+
 ## One owner per register
 
 Even doing read-modify-write correctly, two devices writing the same register

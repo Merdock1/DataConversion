@@ -18,7 +18,7 @@ This library provides functions to convert standard C++ data types to and from a
     *   `float` (32-bit floating point)
     *   `int64_t`
     *   `uint64_t`
-    *   `double` (64-bit floating point)
+    *   `double` (64-bit floating point; en AVR es de 4 bytes, ver abajo)
 *   Provides bit manipulation functions for `uint16_t` data:
     *   `setBit(data, bitPosition)`: Sets a specific bit.
     *   `clearBit(data, bitPosition)`: Clears a specific bit.
@@ -110,7 +110,18 @@ Based on Table 2, if we convert these sizes to the number of 16-bit words requir
 | long double | 2                         | 4                    |
 Table 3: Data types represented in number of 16-bit words.
 
-**Note:** Table 3 provides a conceptual mapping. This library primarily focuses on converting to/from `uint16_t` arrays, and the number of words depends on the source type's size (e.g., a 32-bit `float` will always use two `uint16_t` words).
+### `double` on AVR
+
+On AVR boards (Arduino Uno, Nano, Mega) `double` is **4 bytes**, exactly the same as `float`. This is a property of the compiler, not of this library, and it cannot be changed. Therefore:
+
+*   `splitDoubleToUint16()` only fills parts 3 and 4; parts 1 and 2 are always `0`.
+*   `mergeUint16ToDouble()` reads the value from parts 3 and 4 and ignores parts 1 and 2.
+*   A 64-bit double produced by a PLC cannot be represented on an AVR board: you would need `float` precision or a different data type.
+*   Round trips (`split` then `merge`) are lossless on every platform.
+
+Use `DataConversion::doubleBytes()` to find out at runtime which case applies. From version 1.1.0 the library no longer reads outside the variable in this situation: the previous implementation reinterpreted a 4-byte `double` as an 8-byte integer, which was an out-of-bounds read on AVR.
+
+**Note:** Table 3 provides a conceptual mapping. This library converts to and from individual `uint16_t` words passed **by reference** (not arrays), and the number of words depends on the source type's size (e.g., a 32-bit `float` always uses two `uint16_t` words).
 
 The library supports conversions for:
 *   Reading and writing individual bits within a 16-bit word.
@@ -145,6 +156,8 @@ The sign is not counted as a digit of precision in a float variable. The precisi
 
 ### Arduino Library Manager
 This library is not yet registered with the Arduino Library Manager. You can install it manually or by importing the .zip file.
+
+Since version 1.1.0 the repository follows the Arduino library specification (`library.properties`, `keywords.txt` and `examples/` at the root, sources in `src/`), so the `.zip` install and the manual copy both work.
 
 ### Importing .zip
 1.  Download the latest release as a .zip file from the GitHub repository.
@@ -194,9 +207,11 @@ void setup() {
   Serial.print("\nOriginal register: 0b");
   Serial.println(myRegister, BIN);
   
-  myRegister = DataConversion::setBit(myRegister, 3); // Set bit 3 (0-indexed)
-  Serial.print("After setting bit 3: 0b");
-  Serial.println(myRegister, BIN); // Expected: 0b1010101010101110 (43694)
+  // 0xAAAA = 0b1010101010101010: el bit 3 ya vale 1, asi que setBit(...,3)
+  // no cambiaria nada. Se usa el bit 2, que esta en 0.
+  myRegister = DataConversion::setBit(myRegister, 2); // Set bit 2 (0-indexed)
+  Serial.print("After setting bit 2: 0b");
+  Serial.println(myRegister, BIN); // Expected: 0b1010101010101110 = 0xAAAE (43694)
   
   bool bit5status = DataConversion::readBit(myRegister, 5);
   Serial.print("Status of bit 5: ");
@@ -232,6 +247,7 @@ These functions convert data to/from an array of `uint16_t` words, following Big
 *   `static void splitUint64ToUint16(uint64_t val, uint16_t &p1, uint16_t &p2, uint16_t &p3, uint16_t &p4);`
 *   `static double mergeUint16ToDouble(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4);`
 *   `static void splitDoubleToUint16(double val, uint16_t &p1, uint16_t &p2, uint16_t &p3, uint16_t &p4);`
+*   `static uint8_t doubleBytes();` — returns `4` on AVR, `8` on ESP8266/ESP32/PC.
 
 ### Bit Manipulation Functions (for `uint16_t`):
 *   `static uint16_t setBit(uint16_t data, uint8_t bitPosition);`
@@ -243,14 +259,29 @@ Detailed API documentation is available in the Doxygen comments within `DataConv
 
 ## Examples
 
-The library includes several examples in the `src/Examples/` directory to demonstrate its usage:
+The library includes several examples in the `examples/` directory (one folder per sketch, as required by the Arduino IDE) to demonstrate its usage:
 
 *   **`ExampleAll.ino`**: A comprehensive demonstration showing how to use all merge and split functions for various data types. It also includes usage of the bit manipulation functions.
 *   **`NewBitManipulation.ino`**: Specifically highlights the usage of the new bit manipulation functions (`setBit`, `clearBit`, `readBit`, `toggleBit`).
 *   **`BitTo16bitRegister.ino`**: Shows how to read and write individual bits of a 16-bit register using the library's bit manipulation functions. This example demonstrates their use as a platform-independent alternative to Arduino's built-in `bitRead()` and `bitWrite()`.
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
-These examples are designed to be run on Arduino-compatible platforms like ESP32 or Arduino Uno and typically output results to the Serial Monitor.
+**Board requirements:** only `NewBitManipulation` runs on any board, including an Arduino Uno (it uses nothing but `Serial`). The other ten examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
+
+## Building and Testing
+
+The library has no `setup()`/`loop()` of its own, so the entry point is `pio test` (not `pio run`):
+
+```bash
+pio test -e native                    # 17 unit tests on the PC, with UBSan + ASan
+pio test -e esp32                     # same tests on an ESP32 board
+pio test -e uno                       # same tests on an Arduino Uno
+pio test -e uno --without-uploading   # compile only, no board needed
+./scripts/build_examples.sh           # compile all 11 examples
+./scripts/build_examples.sh ExampleAll  # compile a single example
+```
+
+The test suite covers round trips for every type, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Contributing
 

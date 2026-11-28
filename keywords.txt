@@ -1,0 +1,33 @@
+#######################################
+# Syntax Coloring Map For DataConversion
+#######################################
+
+#######################################
+# Datatypes (KEYWORD1)
+#######################################
+DataConversion	KEYWORD1
+
+#######################################
+# Methods and Functions (KEYWORD2)
+#######################################
+mergeInt8ToUint16	KEYWORD2
+splitUint16ToInt8	KEYWORD2
+mergeUint8ToUint16	KEYWORD2
+splitUint16ToUint8	KEYWORD2
+mergeUint16ToInt32	KEYWORD2
+splitInt32ToUint16	KEYWORD2
+mergeUint16ToUint32	KEYWORD2
+splitUint32ToUint16	KEYWORD2
+mergeUint16ToFloat32	KEYWORD2
+splitFloat32ToUint16	KEYWORD2
+mergeUint16ToInt64	KEYWORD2
+splitInt64ToUint16	KEYWORD2
+mergeUint16ToUint64	KEYWORD2
+splitUint64ToUint16	KEYWORD2
+mergeUint16ToDouble	KEYWORD2
+splitDoubleToUint16	KEYWORD2
+doubleBytes	KEYWORD2
+setBit	KEYWORD2
+clearBit	KEYWORD2
+readBit	KEYWORD2
+toggleBit	KEYWORD2

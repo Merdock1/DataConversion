@@ -1,7 +1,20 @@
 #ifndef DataConversion_h
 #define DataConversion_h
 
-#include <Arduino.h>
+#include <stdint.h>
+
+/*
+ * DataConversion: union y separacion de registros Modbus.
+ *
+ * Las conversiones trabajan con el patron de bits de cada tipo, por lo que el
+ * resultado es el mismo en AVR, ESP8266, ESP32 y en un PC. No dependen de
+ * Arduino.h: la libreria se puede compilar tambien como C++ estandar.
+ *
+ * ATENCION (double): en AVR (Arduino Uno, Nano, Mega) `double` ocupa 4 bytes,
+ * es decir, es identico a `float`. En esas placas las funciones de `double`
+ * trabajan con 32 bits y dejan en cero las dos palabras mas significativas.
+ * Usar doubleBytes() para conocer el tamano en tiempo de ejecucion.
+ */
 
 class DataConversion
 {
@@ -154,6 +167,9 @@ public:
     /**
      * Splits a double value into four uint16_t parts.
      *
+     * En AVR (double de 4 bytes) solo las partes 3 y 4 llevan informacion;
+     * las partes 1 y 2 valen 0. Ver doubleBytes().
+     *
      * @param dblValue The double value to split.
      * @param dblPart1 Reference to the resulting first part.
      * @param dblPart2 Reference to the resulting second part.
@@ -161,6 +177,13 @@ public:
      * @param dblPart4 Reference to the resulting fourth part.
      */
     static void splitDoubleToUint16(double dblValue, uint16_t &dblPart1, uint16_t &dblPart2, uint16_t &dblPart3, uint16_t &dblPart4);
+
+    /**
+     * Returns the size in bytes of `double` on the current platform.
+     *
+     * @return 4 en AVR (donde double es igual a float), 8 en ESP8266, ESP32 y PC.
+     */
+    static uint8_t doubleBytes();
 
     /**
      * Sets a specific bit in a uint16_t value.

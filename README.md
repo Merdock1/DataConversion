@@ -25,6 +25,16 @@ This library provides functions to convert standard C++ data types to and from a
     *   `readBit(data, bitPosition)`: Reads the state of a specific bit.
     *   `toggleBit(data, bitPosition)`: Toggles a specific bit.
 
+## Data Types Covered
+
+| Size | Types | Registers | Functions |
+| --- | --- | --- | --- |
+| 1 bit | `bool`, Modbus coil | part of one register | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 8 bit | `uint8_t`, `int8_t` | 1 (two bytes packed) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
+| 16 bit | `uint16_t`, `int16_t` | 1 | native type, plus the bit helpers |
+| 32 bit | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, with and without `Order` |
+| 64 bit | `uint64_t`, `int64_t`, `double` | 4 | `split`/`merge`, with and without `Order` |
+
 ## Modbus Data Representation
 
 In Modbus register tables, the following data types commonly appear:
@@ -64,6 +74,48 @@ For example, when splitting a `uint32_t` into two `uint16_t`s, `word[0]` will be
 
 It is crucial to understand that this library **assumes the underlying Modbus communication stack handles the transmission of each individual 16-bit word in Big Endian byte order** (Most Significant Byte first). Microcontrollers like Arduino and ESP32 are typically Little Endian. This means that while the library correctly orders the *words*, the byte order *within each word* must be managed by the Modbus stack (e.g., by swapping bytes before transmission if the stack doesn't do it automatically on Little Endian systems). Most Modbus libraries for Arduino/ESP32 handle this byte swap automatically.
 
+### Choosing the register order (`Order`)
+
+The Modbus specification fixes one thing: **a holding register is a 16-bit big-endian word**, most significant byte first. This library never touches the byte order inside a register, because that belongs to the transport. What the specification does *not* fix is **the order of the registers** that make up a 32-bit or 64-bit value, and that is exactly what `DataConversion::Order` selects:
+
+| Order | Registers sent | Typical use |
+| --- | --- | --- |
+| `ABCD` (default) | MSW, LSW | standard "big-endian" convention |
+| `CDAB` | LSW, MSW | devices that reverse the words |
+| `BADC` | bytes swapped inside each register | devices that reverse the bytes |
+| `DCBA` | LSW byte-swapped, MSW byte-swapped | full little-endian |
+
+Example with `0x12345678`:
+
+| Order | Register 0 | Register 1 |
+| --- | --- | --- |
+| `ABCD` | `0x1234` | `0x5678` |
+| `CDAB` | `0x5678` | `0x1234` |
+| `BADC` | `0x3412` | `0x7856` |
+| `DCBA` | `0x7856` | `0x3412` |
+
+Only the 32-bit and 64-bit conversions have an overload that takes `Order`. A 16-bit value occupies a single register, so the order does not apply.
+
+### Rapid Scada compatibility
+
+The Rapid Scada Modbus driver reads the registers into a byte array, applies a configurable byte permutation (`ByteOrder`) and then converts the buffer with `BitConverter`, which is **little-endian** on the server. Because of that, a device using the default `ABCD` layout has to be configured in Rapid Scada with a byte order that reverses the bytes:
+
+| Value size | Layout | Rapid Scada `byteOrder` |
+| --- | --- | --- |
+| 2 bytes (16-bit) | any | `10` |
+| 4 bytes (32-bit) | `ABCD` | `3210` |
+| 4 bytes (32-bit) | `CDAB` | `1032` |
+| 4 bytes (32-bit) | `BADC` | `2301` |
+| 4 bytes (32-bit) | `DCBA` | `0123` |
+| 8 bytes (64-bit) | `ABCD` | `76543210` |
+| 8 bytes (64-bit) | `CDAB` | `10325476` |
+| 8 bytes (64-bit) | `BADC` | `67452301` |
+| 8 bytes (64-bit) | `DCBA` | `01234567` |
+
+Note that even a plain 16-bit register needs `10` in Rapid Scada, because its converter is little-endian. That is a setting on the server, not a change in the device.
+
+The test suite reproduces Rapid Scada's algorithm (`test_rapidscada_compatibility_32bit` and `_64bit`) and asserts that every documented combination returns the original value.
+
 Let's start with the explanation.
 
 There is no defined standard for storing values greater than 16 bits in Modbus registers, but there is a convention. Here is a graphical explanation of how 32-bit registers are normally stored in 2 16-bit registers.
@@ -72,11 +124,15 @@ There is no defined standard for storing values greater than 16 bits in Modbus r
 
 Figure 1.
 
-**Sources:**
+**Sources and references:**
 
-*   [Schneider Electric](https://product-help.schneider-electric.com/ED/PowerTag/Smartlink_SIB/EDMS/DOCA0123ES/DOCA0123xx/Tables_of_Modbus_Registers/Tables_of_Modbus_Registers-4.htm "Data Types")
-*   [National Instruments](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "What is Modbus Protocol and How Does It Work?")
-*   [Industruino](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26#blog_content "Split 32-bit values into 16-bit registers")
+*   [Modbus Organization — protocol specifications](https://modbus.org/ "Modbus Application Protocol V1.1b3"): defines the holding register as a 16-bit big-endian word. This is the norm the library follows for the bytes *inside* each register.
+*   [National Instruments — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "What is Modbus Protocol and How Does It Work?"): register types and the word-order conventions for 32-bit values.
+*   [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26 "Modbus tips"): worked examples of the ABCD / CDAB / BADC / DCBA layouts used by `Order`.
+*   [Luis Llamas — Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables"): source of Table 2.
+*   [Rapid Scada v6 — `ModbusUtils.ApplyByteOrder`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ModbusUtils.cs "ApplyByteOrder"): the byte permutation applied to the registers.
+*   [Rapid Scada v6 — `ElemGroup.GetElemVal`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ElemGroup.cs "GetElemVal"): how the permuted buffer is converted with `BitConverter`.
+*   [Rapid Scada documentation](https://rapidscada.org/documentation/ "Rapid Scada docs"): general configuration reference.
 
 ## Data Type Sizes and Conversions
 
@@ -229,8 +285,10 @@ void loop() {
 The library provides a set of static methods within the `DataConversion` class.
 
 ### Conversion Functions:
-These functions convert data to/from an array of `uint16_t` words, following Big Endian word order (Most Significant Word first).
+These functions convert data to and from individual `uint16_t` words passed by reference, following the `ABCD` layout by default (Most Significant Word first, bytes untouched).
 
+*   `static uint16_t mergeBoolToUint16(bool value);`
+*   `static bool splitUint16ToBool(uint16_t valueUi16);`
 *   `static uint16_t mergeInt8ToUint16(int8_t firstI8Value, int8_t secondI8Value);`
 *   `static void splitUint16ToInt8(uint16_t valueUi16, int8_t &firstI8Value, int8_t &secondI8Value);`
 *   `static uint16_t mergeUint8ToUint16(uint8_t firstUi8Value, uint8_t secondUi8Value);`
@@ -255,6 +313,14 @@ These functions convert data to/from an array of `uint16_t` words, following Big
 *   `static bool readBit(uint16_t data, uint8_t bitPosition);`
 *   `static uint16_t toggleBit(uint16_t data, uint8_t bitPosition);`
 
+Every 32-bit and 64-bit conversion also has an overload with a trailing `DataConversion::Order` argument (`ABCD`, `CDAB`, `BADC`, `DCBA`). The version without it uses `Order::ABCD`, so existing code keeps working unchanged:
+
+```cpp
+uint16_t w1, w2;
+DataConversion::splitUint32ToUint16(0x12345678u, w1, w2, DataConversion::Order::CDAB);
+// w1 = 0x5678, w2 = 0x1234
+```
+
 Detailed API documentation is available in the Doxygen comments within `DataConversion.h`.
 
 ## Examples
@@ -267,6 +333,18 @@ The library includes several examples in the `examples/` directory (one folder p
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
 **Board requirements:** only `NewBitManipulation` runs on any board, including an Arduino Uno (it uses nothing but `Serial`). The other ten examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
+
+## Supported Platforms
+
+| Platform | `double` | 64-bit integers | Verified |
+| --- | --- | --- | --- |
+| AVR (ATmega328P) | 4 bytes | yes | compiled with avr-g++ 7.3 |
+| ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
+| ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
+| STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
+| PC (x86-64) | 8 bytes | yes | 24 unit tests under UBSan + ASan |
+
+The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
 ## Building and Testing
 

@@ -8,14 +8,13 @@ La librería convierte tipos de C++ a registros de 16 bits (`uint16_t`) y viceve
 
 ## Tipos soportados
 
-| Tipo | Palabras de 16 bits | Notas |
-| --- | --- | --- |
-| `int8_t` / `uint8_t` | 1 | Dos bytes empaquetados en una palabra |
-| `int16_t` / `uint16_t` | 1 | Unidad base |
-| `int32_t` / `uint32_t` | 2 | |
-| `float` | 2 | IEEE 754 binary32 |
-| `int64_t` / `uint64_t` | 4 | |
-| `double` | 4 (8 bytes) / 2 (AVR) | Ver la sección siguiente |
+| Bits | Tipos | Registros | Funciones |
+| --- | --- | --- | --- |
+| 1 | `bool`, bobina Modbus | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 8 | `uint8_t`, `int8_t` | 1 (dos bytes empaquetados) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
+| 16 | `uint16_t`, `int16_t` | 1 | tipo nativo, más las funciones de bits |
+| 32 | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, con y sin `Order` |
+| 64 | `uint64_t`, `int64_t`, `double` | 4 (2 en AVR) | `split`/`merge`, con y sin `Order` |
 
 Además, cuatro funciones independientes de la plataforma para manipular bits de una palabra: `setBit`, `clearBit`, `readBit` y `toggleBit`. Sirven como reemplazo portátil de `bitRead()` / `bitWrite()` de Arduino.
 
@@ -62,9 +61,61 @@ Rangos de los tipos más usados:
 | `float` | aprox. 1,18e-38 (7 dígitos) | aprox. 3,40e+38 (7 dígitos) |
 | `double` (64 bits) | aprox. 2,23e-308 (15-16 dígitos) | aprox. 1,79e+308 (15-16 dígitos) |
 
-## Orden de bytes y de palabras
+## Modelo de transporte y orden de registros
 
-Esta librería ordena **las palabras** (la más significativa primero). No toca el orden de los **bytes dentro de cada palabra**: eso lo maneja la pila Modbus. Los microcontroladores son Little Endian, así que la librería Modbus que uses debe encargarse del intercambio de bytes; las de Arduino y ESP lo hacen automáticamente.
+El protocolo Modbus define una cosa y no deja margen: **el registro de retención es una palabra de 16 bits transmitida con el byte más significativo primero**. Por eso esta librería **no toca el orden de los bytes dentro de un registro**: eso pertenece al transporte (la pila Modbus de Arduino/ESP ya lo hace).
+
+Lo que el protocolo *no* define es **el orden de los registros** que forman un valor de 32 o 64 bits. Eso lo elige el fabricante, y es lo que selecciona `DataConversion::Order`:
+
+| Orden | Registros que se envían | Uso típico |
+| --- | --- | --- |
+| `ABCD` (defecto) | MSW, LSW | convención "big-endian" habitual |
+| `CDAB` | LSW, MSW | equipos que invierten las palabras |
+| `BADC` | bytes invertidos en cada registro | equipos que invierten los bytes |
+| `DCBA` | LSW invertido, MSW invertido | little-endian completo |
+
+Ejemplo con `0x12345678`:
+
+| Orden | Registro 0 | Registro 1 |
+| --- | --- | --- |
+| `ABCD` | `0x1234` | `0x5678` |
+| `CDAB` | `0x5678` | `0x1234` |
+| `BADC` | `0x3412` | `0x7856` |
+| `DCBA` | `0x7856` | `0x3412` |
+
+Solo las conversiones de 32 y 64 bits tienen la sobrecarga con `Order`; un valor de 16 bits ocupa un solo registro y el orden no aplica.
+
+## Compatibilidad con Rapid Scada
+
+El driver Modbus de Rapid Scada lee los registros a un array de bytes, aplica una **permutación de bytes configurable** (`ByteOrder`) y después convierte con `BitConverter`, que en el servidor es **little-endian**. Por eso un equipo que usa el layout por defecto (`ABCD`) tiene que configurarse en Rapid Scada con el orden invertido:
+
+| Tamaño | Layout | `byteOrder` en Rapid Scada |
+| --- | --- | --- |
+| 2 bytes (16 bits) | cualquiera | `10` |
+| 4 bytes (32 bits) | `ABCD` | `3210` |
+| 4 bytes (32 bits) | `CDAB` | `1032` |
+| 4 bytes (32 bits) | `BADC` | `2301` |
+| 4 bytes (32 bits) | `DCBA` | `0123` |
+| 8 bytes (64 bits) | `ABCD` | `76543210` |
+| 8 bytes (64 bits) | `CDAB` | `10325476` |
+| 8 bytes (64 bits) | `BADC` | `67452301` |
+| 8 bytes (64 bits) | `DCBA` | `01234567` |
+
+Ojo: incluso un registro de 16 bits necesita `10` en Rapid Scada, porque su conversor es little-endian. Eso es una configuración del servidor, no un cambio en el equipo.
+
+Los tests replican el algoritmo de Rapid Scada (`test_rapidscada_compatibility_32bit` y `_64bit`) y comprueban que cada combinación documentada devuelve el valor original.
+
+## Plataformas soportadas
+
+| Plataforma | `double` | Enteros de 64 bits | Verificado |
+| --- | --- | --- | --- |
+| AVR (ATmega328P) | 4 bytes | sí | compilado con avr-g++ 7.3 |
+| ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
+| ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
+| STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
+| PC (x86-64) | 8 bytes | sí | 24 tests con UBSan + ASan |
+
+La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, ...) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
 ## Instalación
 
@@ -113,6 +164,7 @@ Todas las funciones son estáticas de la clase `DataConversion`.
 
 **Conversiones**
 
+* `mergeBoolToUint16` / `splitUint16ToBool` (1 bit)
 * `mergeInt8ToUint16` / `splitUint16ToInt8`
 * `mergeUint8ToUint16` / `splitUint16ToUint8`
 * `mergeUint16ToInt32` / `splitInt32ToUint16`
@@ -129,6 +181,14 @@ Todas las funciones son estáticas de la clase `DataConversion`.
 * `clearBit(data, posicion)`
 * `readBit(data, posicion)`
 * `toggleBit(data, posicion)`
+
+Cada conversión de 32 y 64 bits tiene además una sobrecarga con un último argumento `DataConversion::Order` (`ABCD`, `CDAB`, `BADC` o `DCBA`). La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
+
+```cpp
+uint16_t alta, baja;
+DataConversion::splitUint32ToUint16(0x12345678u, alta, baja, DataConversion::Order::CDAB);
+// alta = 0x5678, baja = 0x1234
+```
 
 Las posiciones válidas son `0..15`. Si se pasa una posición fuera de rango, la función devuelve el valor sin modificar (`readBit` devuelve `false`).
 
@@ -157,6 +217,16 @@ pio test -e uno --without-uploading     # solo compila, sin placa
 ```
 
 Los tests cubren la ida y vuelta de todos los tipos, los casos límite de bits (bit 15, posiciones fuera de rango) y el diseño de `double` en AVR.
+
+## Bibliografía
+
+* [Modbus Organization — especificaciones del protocolo](https://modbus.org/ "Modbus Application Protocol V1.1b3"): define el registro de retención como palabra de 16 bits big-endian. Es la norma que sigue la librería para los bytes *dentro* de cada registro.
+* [National Instruments — The Modbus Protocol In-Depth](https://www.ni.com/en-us/innovations/white-papers/14/the-modbus-protocol-in-depth.html "¿Qué es el protocolo Modbus y cómo funciona?"): tipos de registro y convenciones de orden de palabras para valores de 32 bits.
+* [Industruino — Split 32-bit values into 16-bit registers](https://industruino.com/blog/our-news-1/post/modbus-tips-for-industruino-26 "Modbus tips"): ejemplos de los layouts ABCD / CDAB / BADC / DCBA que implementa `Order`.
+* [Luis Llamas — Tamaños de variables en ESP32, Arduino, Raspberry Pi, Windows y Linux](https://www.luisllamas.es/tamanos-de-variables-en-esp32-arduino-raspberry-pi-windows-y-linux/ "Tamaños de variables"): origen de la tabla de tamaños.
+* [Rapid Scada v6 — `ModbusUtils.ApplyByteOrder`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ModbusUtils.cs "ApplyByteOrder"): la permutación de bytes que se aplica a los registros.
+* [Rapid Scada v6 — `ElemGroup.GetElemVal`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ElemGroup.cs "GetElemVal"): cómo se convierte el buffer permutado con `BitConverter`.
+* [Documentación de Rapid Scada](https://rapidscada.org/documentation/ "Rapid Scada docs"): referencia general de configuración.
 
 ## Licencia
 

@@ -69,6 +69,30 @@ inline double bitsToDouble(uint64_t bits)
     return value;
 }
 
+// Invierte los registros y/o los bytes de un valor de 2 o 4 registros.
+// La operacion es su propia inversa: sirve tanto para separar como para unir.
+inline void applyOrder(uint16_t *words, uint8_t count, DataConversion::Order order)
+{
+    const bool reverseWords = (order == DataConversion::Order::CDAB ||
+                               order == DataConversion::Order::DCBA);
+    const bool swapBytes = (order == DataConversion::Order::BADC ||
+                            order == DataConversion::Order::DCBA);
+
+    if (reverseWords) {
+        for (uint8_t i = 0; i < (uint8_t)(count / 2); ++i) {
+            const uint16_t tmp = words[i];
+            words[i] = words[count - 1u - i];
+            words[count - 1u - i] = tmp;
+        }
+    }
+    if (swapBytes) {
+        for (uint8_t i = 0; i < count; ++i) {
+            const uint16_t w = words[i];
+            words[i] = (uint16_t)((w >> 8) | (uint16_t)(w << 8));
+        }
+    }
+}
+
 } // namespace
 
 // Combines two values of type int8_t into one uint16_t word
@@ -85,6 +109,18 @@ void DataConversion::splitUint16ToInt8(uint16_t valueUi16, int8_t &firstI8Value,
     secondI8Value = asInt8((uint8_t)(valueUi16 & 0xFFu));
 }
 
+// Empaqueta un valor booleano (1 bit) en una palabra
+uint16_t DataConversion::mergeBoolToUint16(bool value)
+{
+    return value ? (uint16_t)1u : (uint16_t)0u;
+}
+
+// Extrae un valor booleano (1 bit) de una palabra
+bool DataConversion::splitUint16ToBool(uint16_t valueUi16)
+{
+    return valueUi16 != 0;
+}
+
 // Combines two values of type uint8_t into one uint16_t word
 uint16_t DataConversion::mergeUint8ToUint16(uint8_t firstUi8Value, uint8_t secondUi8Value)
 {
@@ -98,117 +134,210 @@ void DataConversion::splitUint16ToUint8(uint16_t valueUi16, uint8_t &firstUi8Val
     secondUi8Value = (uint8_t)(valueUi16 & 0xFFu);
 }
 
-// Combines two words of type uint16_t into one int32_t value
+// ---------------------------------------------------------------------------
+// 32 bits (2 registros)
+// ---------------------------------------------------------------------------
+
 int32_t DataConversion::mergeUint16ToInt32(uint16_t ui16part1, uint16_t ui16part2)
 {
-    // Se arma el patron de bits en un entero sin signo y se reinterpreta:
-    // desplazar un valor con signo a la izquierda seria comportamiento
-    // indefinido cuando el bit 31 cambia (p. ej. 0x8000 << 16).
-    const uint32_t raw = ((uint32_t)ui16part1 << 16) | (uint32_t)ui16part2;
+    return mergeUint16ToInt32(ui16part1, ui16part2, Order::ABCD);
+}
+
+void DataConversion::splitInt32ToUint16(int32_t valueI32, uint16_t &ui16part1, uint16_t &ui16part2)
+{
+    splitInt32ToUint16(valueI32, ui16part1, ui16part2, Order::ABCD);
+}
+
+int32_t DataConversion::mergeUint16ToInt32(uint16_t ui16part1, uint16_t ui16part2, Order order)
+{
+    uint16_t words[2] = {ui16part1, ui16part2};
+    applyOrder(words, 2, order);
+    const uint32_t raw = ((uint32_t)words[0] << 16) | (uint32_t)words[1];
     return asInt32(raw);
 }
 
-// Separates a value of type int32_t into two words of type uint16_t
-void DataConversion::splitInt32ToUint16(int32_t valueI32, uint16_t &ui16part1, uint16_t &ui16part2)
+void DataConversion::splitInt32ToUint16(int32_t valueI32, uint16_t &ui16part1, uint16_t &ui16part2, Order order)
 {
-    // Se copia a un entero sin signo para que el desplazamiento sea logico
-    // y no dependa de como el compilador trate el signo.
     const uint32_t raw = (uint32_t)valueI32;
-    ui16part1 = (uint16_t)(raw >> 16);
-    ui16part2 = (uint16_t)(raw & 0xFFFFu);
+    uint16_t words[2];
+    words[0] = (uint16_t)(raw >> 16);
+    words[1] = (uint16_t)(raw & 0xFFFFu);
+    applyOrder(words, 2, order);
+    ui16part1 = words[0];
+    ui16part2 = words[1];
 }
 
-// Combines two words of type uint16_t into one uint32_t value
 uint32_t DataConversion::mergeUint16ToUint32(uint16_t ui16part1, uint16_t ui16part2)
 {
-    return ((uint32_t)ui16part1 << 16) | (uint32_t)ui16part2;
+    return mergeUint16ToUint32(ui16part1, ui16part2, Order::ABCD);
 }
 
-// Separates a value of type uint32_t into two words of type uint16_t
 void DataConversion::splitUint32ToUint16(uint32_t valueUi32, uint16_t &ui16part1, uint16_t &ui16part2)
 {
-    ui16part1 = (uint16_t)(valueUi32 >> 16);
-    ui16part2 = (uint16_t)(valueUi32 & 0xFFFFu);
+    splitUint32ToUint16(valueUi32, ui16part1, ui16part2, Order::ABCD);
 }
 
-// Combines two uint16_t words into a float value.
+uint32_t DataConversion::mergeUint16ToUint32(uint16_t ui16part1, uint16_t ui16part2, Order order)
+{
+    uint16_t words[2] = {ui16part1, ui16part2};
+    applyOrder(words, 2, order);
+    return ((uint32_t)words[0] << 16) | (uint32_t)words[1];
+}
+
+void DataConversion::splitUint32ToUint16(uint32_t valueUi32, uint16_t &ui16part1, uint16_t &ui16part2, Order order)
+{
+    uint16_t words[2];
+    words[0] = (uint16_t)(valueUi32 >> 16);
+    words[1] = (uint16_t)(valueUi32 & 0xFFFFu);
+    applyOrder(words, 2, order);
+    ui16part1 = words[0];
+    ui16part2 = words[1];
+}
+
 float DataConversion::mergeUint16ToFloat32(uint16_t ui16part1, uint16_t ui16part2)
 {
-    const uint32_t raw = ((uint32_t)ui16part1 << 16) | (uint32_t)ui16part2;
+    return mergeUint16ToFloat32(ui16part1, ui16part2, Order::ABCD);
+}
+
+void DataConversion::splitFloat32ToUint16(float valueF32, uint16_t &ui16part1, uint16_t &ui16part2)
+{
+    splitFloat32ToUint16(valueF32, ui16part1, ui16part2, Order::ABCD);
+}
+
+float DataConversion::mergeUint16ToFloat32(uint16_t ui16part1, uint16_t ui16part2, Order order)
+{
+    uint16_t words[2] = {ui16part1, ui16part2};
+    applyOrder(words, 2, order);
+    const uint32_t raw = ((uint32_t)words[0] << 16) | (uint32_t)words[1];
     float value;
     memcpy(&value, &raw, sizeof(value));
     return value;
 }
 
-// Splits a float value into two uint16_t words.
-void DataConversion::splitFloat32ToUint16(float valueF32, uint16_t &ui16part1, uint16_t &ui16part2)
+void DataConversion::splitFloat32ToUint16(float valueF32, uint16_t &ui16part1, uint16_t &ui16part2, Order order)
 {
     uint32_t raw;
     memcpy(&raw, &valueF32, sizeof(raw));
-    ui16part1 = (uint16_t)(raw >> 16);
-    ui16part2 = (uint16_t)(raw & 0xFFFFu);
+    uint16_t words[2];
+    words[0] = (uint16_t)(raw >> 16);
+    words[1] = (uint16_t)(raw & 0xFFFFu);
+    applyOrder(words, 2, order);
+    ui16part1 = words[0];
+    ui16part2 = words[1];
 }
 
-// Combines four uint16_t words into an int64_t value.
+// ---------------------------------------------------------------------------
+// 64 bits (4 registros)
+// ---------------------------------------------------------------------------
+
 int64_t DataConversion::mergeUint16ToInt64(uint16_t int64Part1, uint16_t int64Part2, uint16_t int64Part3, uint16_t int64Part4)
 {
+    return mergeUint16ToInt64(int64Part1, int64Part2, int64Part3, int64Part4, Order::ABCD);
+}
+
+void DataConversion::splitInt64ToUint16(int64_t valueI64, uint16_t &int64Part1, uint16_t &int64Part2, uint16_t &int64Part3, uint16_t &int64Part4)
+{
+    splitInt64ToUint16(valueI64, int64Part1, int64Part2, int64Part3, int64Part4, Order::ABCD);
+}
+
+int64_t DataConversion::mergeUint16ToInt64(uint16_t int64Part1, uint16_t int64Part2, uint16_t int64Part3, uint16_t int64Part4, Order order)
+{
+    uint16_t words[4] = {int64Part1, int64Part2, int64Part3, int64Part4};
+    applyOrder(words, 4, order);
     uint64_t raw = 0;
-    raw |= ((uint64_t)int64Part1 << 48);
-    raw |= ((uint64_t)int64Part2 << 32);
-    raw |= ((uint64_t)int64Part3 << 16);
-    raw |= (uint64_t)int64Part4;
+    raw |= ((uint64_t)words[0] << 48);
+    raw |= ((uint64_t)words[1] << 32);
+    raw |= ((uint64_t)words[2] << 16);
+    raw |= (uint64_t)words[3];
     return asInt64(raw);
 }
 
-// Splits an int64_t value into four uint16_t words.
-void DataConversion::splitInt64ToUint16(int64_t valueI64, uint16_t &int64Part1, uint16_t &int64Part2, uint16_t &int64Part3, uint16_t &int64Part4)
+void DataConversion::splitInt64ToUint16(int64_t valueI64, uint16_t &int64Part1, uint16_t &int64Part2, uint16_t &int64Part3, uint16_t &int64Part4, Order order)
 {
     const uint64_t raw = (uint64_t)valueI64;
-    int64Part1 = (uint16_t)(raw >> 48);
-    int64Part2 = (uint16_t)(raw >> 32);
-    int64Part3 = (uint16_t)(raw >> 16);
-    int64Part4 = (uint16_t)(raw & 0xFFFFu);
+    uint16_t words[4];
+    words[0] = (uint16_t)(raw >> 48);
+    words[1] = (uint16_t)(raw >> 32);
+    words[2] = (uint16_t)(raw >> 16);
+    words[3] = (uint16_t)(raw & 0xFFFFu);
+    applyOrder(words, 4, order);
+    int64Part1 = words[0];
+    int64Part2 = words[1];
+    int64Part3 = words[2];
+    int64Part4 = words[3];
 }
 
-// Combines four uint16_t words into a uint64_t value.
 uint64_t DataConversion::mergeUint16ToUint64(uint16_t uint64Part1, uint16_t uint64Part2, uint16_t uint64Part3, uint16_t uint64Part4)
 {
+    return mergeUint16ToUint64(uint64Part1, uint64Part2, uint64Part3, uint64Part4, Order::ABCD);
+}
+
+void DataConversion::splitUint64ToUint16(uint64_t valueUi64, uint16_t &uint64Part1, uint16_t &uint64Part2, uint16_t &uint64Part3, uint16_t &uint64Part4)
+{
+    splitUint64ToUint16(valueUi64, uint64Part1, uint64Part2, uint64Part3, uint64Part4, Order::ABCD);
+}
+
+uint64_t DataConversion::mergeUint16ToUint64(uint16_t uint64Part1, uint16_t uint64Part2, uint16_t uint64Part3, uint16_t uint64Part4, Order order)
+{
+    uint16_t words[4] = {uint64Part1, uint64Part2, uint64Part3, uint64Part4};
+    applyOrder(words, 4, order);
     uint64_t raw = 0;
-    raw |= ((uint64_t)uint64Part1 << 48);
-    raw |= ((uint64_t)uint64Part2 << 32);
-    raw |= ((uint64_t)uint64Part3 << 16);
-    raw |= (uint64_t)uint64Part4;
+    raw |= ((uint64_t)words[0] << 48);
+    raw |= ((uint64_t)words[1] << 32);
+    raw |= ((uint64_t)words[2] << 16);
+    raw |= (uint64_t)words[3];
     return raw;
 }
 
-// Splits a uint64_t value into four uint16_t words.
-void DataConversion::splitUint64ToUint16(uint64_t valueUi64, uint16_t &uint64Part1, uint16_t &uint64Part2, uint16_t &uint64Part3, uint16_t &uint64Part4)
+void DataConversion::splitUint64ToUint16(uint64_t valueUi64, uint16_t &uint64Part1, uint16_t &uint64Part2, uint16_t &uint64Part3, uint16_t &uint64Part4, Order order)
 {
-    uint64Part1 = (uint16_t)(valueUi64 >> 48);
-    uint64Part2 = (uint16_t)(valueUi64 >> 32);
-    uint64Part3 = (uint16_t)(valueUi64 >> 16);
-    uint64Part4 = (uint16_t)(valueUi64 & 0xFFFFu);
+    uint16_t words[4];
+    words[0] = (uint16_t)(valueUi64 >> 48);
+    words[1] = (uint16_t)(valueUi64 >> 32);
+    words[2] = (uint16_t)(valueUi64 >> 16);
+    words[3] = (uint16_t)(valueUi64 & 0xFFFFu);
+    applyOrder(words, 4, order);
+    uint64Part1 = words[0];
+    uint64Part2 = words[1];
+    uint64Part3 = words[2];
+    uint64Part4 = words[3];
 }
 
-// Combines four uint16_t parts into a double value.
 double DataConversion::mergeUint16ToDouble(uint16_t dblPart1, uint16_t dblPart2, uint16_t dblPart3, uint16_t dblPart4)
 {
+    return mergeUint16ToDouble(dblPart1, dblPart2, dblPart3, dblPart4, Order::ABCD);
+}
+
+void DataConversion::splitDoubleToUint16(double dblValue, uint16_t &dblPart1, uint16_t &dblPart2, uint16_t &dblPart3, uint16_t &dblPart4)
+{
+    splitDoubleToUint16(dblValue, dblPart1, dblPart2, dblPart3, dblPart4, Order::ABCD);
+}
+
+double DataConversion::mergeUint16ToDouble(uint16_t dblPart1, uint16_t dblPart2, uint16_t dblPart3, uint16_t dblPart4, Order order)
+{
+    uint16_t words[4] = {dblPart1, dblPart2, dblPart3, dblPart4};
+    applyOrder(words, 4, order);
     uint64_t raw = 0;
-    raw |= ((uint64_t)dblPart1 << 48);
-    raw |= ((uint64_t)dblPart2 << 32);
-    raw |= ((uint64_t)dblPart3 << 16);
-    raw |= (uint64_t)dblPart4;
+    raw |= ((uint64_t)words[0] << 48);
+    raw |= ((uint64_t)words[1] << 32);
+    raw |= ((uint64_t)words[2] << 16);
+    raw |= (uint64_t)words[3];
     return bitsToDouble(raw);
 }
 
-// Splits a double value into four uint16_t parts.
-void DataConversion::splitDoubleToUint16(double dblValue, uint16_t &dblPart1, uint16_t &dblPart2, uint16_t &dblPart3, uint16_t &dblPart4)
+void DataConversion::splitDoubleToUint16(double dblValue, uint16_t &dblPart1, uint16_t &dblPart2, uint16_t &dblPart3, uint16_t &dblPart4, Order order)
 {
     const uint64_t raw = doubleToBits(dblValue);
-    dblPart1 = (uint16_t)(raw >> 48);
-    dblPart2 = (uint16_t)(raw >> 32);
-    dblPart3 = (uint16_t)(raw >> 16);
-    dblPart4 = (uint16_t)(raw & 0xFFFFu);
+    uint16_t words[4];
+    words[0] = (uint16_t)(raw >> 48);
+    words[1] = (uint16_t)(raw >> 32);
+    words[2] = (uint16_t)(raw >> 16);
+    words[3] = (uint16_t)(raw & 0xFFFFu);
+    applyOrder(words, 4, order);
+    dblPart1 = words[0];
+    dblPart2 = words[1];
+    dblPart3 = words[2];
+    dblPart4 = words[3];
 }
 
 // Cantidad de bytes que ocupa un double en esta plataforma.

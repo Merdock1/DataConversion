@@ -20,6 +20,34 @@ class DataConversion
 {
 public:
     /**
+     * Orden en que se envian los registros de un valor de 32 o 64 bits.
+     *
+     * El protocolo Modbus define el registro de 16 bits como big-endian: el
+     * byte mas significativo viaja primero. Eso NO lo cambia esta libreria.
+     * Lo que si es convencion del fabricante es el orden de los registros.
+     *
+     *   ABCD  MSW primero, bytes intactos (defecto, convencion habitual)
+     *   CDAB  registros invertidos (LSW primero), bytes intactos
+     *   BADC  bytes invertidos dentro de cada registro, MSW primero
+     *   DCBA  todo invertido (equivale a little-endian completo)
+     *
+     * Equivalencia con el campo "byteOrder" del driver Modbus de RapidScada:
+     *
+     *   layout   2 bytes   4 bytes   8 bytes
+     *   ABCD       10       3210      76543210
+     *   CDAB       10       1032      10325476
+     *   BADC       01       2301      67452301
+     *   DCBA       01       0123      01234567
+     */
+    enum class Order : uint8_t
+    {
+        ABCD = 0, ///< MSW primero, bytes intactos (defecto)
+        CDAB = 1, ///< registros invertidos
+        BADC = 2, ///< bytes invertidos dentro de cada registro
+        DCBA = 3  ///< registros y bytes invertidos
+    };
+
+    /**
      * Combines two values of type int8_t into one uint16_t word.
      *
      * @param firstI8Value The most significant byte.
@@ -36,6 +64,22 @@ public:
      * @param secondI8Value Reference to the resulting least significant byte.
      */
     static void splitUint16ToInt8(uint16_t valueUi16, int8_t &firstI8Value, int8_t &secondI8Value);
+
+    /**
+     * Empaqueta un valor booleano (1 bit) en una palabra.
+     *
+     * @param value El valor logico.
+     * @return 1 si es verdadero, 0 si es falso.
+     */
+    static uint16_t mergeBoolToUint16(bool value);
+
+    /**
+     * Extrae un valor booleano (1 bit) de una palabra.
+     *
+     * @param valueUi16 La palabra de la que leer.
+     * @return true si la palabra es distinta de 0.
+     */
+    static bool splitUint16ToBool(uint16_t valueUi16);
 
     /**
      * Combines two values of type uint8_t into one uint16_t word.
@@ -184,6 +228,29 @@ public:
      * @return 4 en AVR (donde double es igual a float), 8 en ESP8266, ESP32 y PC.
      */
     static uint8_t doubleBytes();
+
+    /**
+     * @name Conversiones con orden de registros explicito
+     *
+     * Mismas conversiones que arriba, pero indicando en que orden viajan los
+     * registros. Ver enum Order y la tabla de equivalencia con RapidScada.
+     * Sirven para hablar con equipos que invierten las palabras o los bytes.
+     */
+    ///@{
+    static int32_t mergeUint16ToInt32(uint16_t ui16part1, uint16_t ui16part2, Order order);
+    static void splitInt32ToUint16(int32_t valueI32, uint16_t &ui16part1, uint16_t &ui16part2, Order order);
+    static uint32_t mergeUint16ToUint32(uint16_t ui16part1, uint16_t ui16part2, Order order);
+    static void splitUint32ToUint16(uint32_t valueUi32, uint16_t &ui16part1, uint16_t &ui16part2, Order order);
+    static float mergeUint16ToFloat32(uint16_t ui16part1, uint16_t ui16part2, Order order);
+    static void splitFloat32ToUint16(float valueF32, uint16_t &ui16part1, uint16_t &ui16part2, Order order);
+
+    static int64_t mergeUint16ToInt64(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4, Order order);
+    static void splitInt64ToUint16(int64_t valueI64, uint16_t &p1, uint16_t &p2, uint16_t &p3, uint16_t &p4, Order order);
+    static uint64_t mergeUint16ToUint64(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4, Order order);
+    static void splitUint64ToUint16(uint64_t valueUi64, uint16_t &p1, uint16_t &p2, uint16_t &p3, uint16_t &p4, Order order);
+    static double mergeUint16ToDouble(uint16_t p1, uint16_t p2, uint16_t p3, uint16_t p4, Order order);
+    static void splitDoubleToUint16(double value, uint16_t &p1, uint16_t &p2, uint16_t &p3, uint16_t &p4, Order order);
+    ///@}
 
     /**
      * Sets a specific bit in a uint16_t value.

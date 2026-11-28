@@ -316,7 +316,161 @@ static void test_all_bit_positions(void)
     }
 }
 
+
 // ---------------------------------------------------------------------------
+// Orden de registros
+// ---------------------------------------------------------------------------
+
+// Replica ElemGroup.GetElemVal del driver Modbus de RapidScada: toma los bytes
+// tal como viajan por el cable (cada registro MSB primero), aplica la
+// permutacion `byteOrder` y los interpreta en little-endian, como hace
+// BitConverter en el servidor.
+static uint64_t rapidScadaRead(const uint16_t *words, uint8_t wordCount, const char *byteOrder)
+{
+    uint8_t wire[8];
+    for (uint8_t i = 0; i < wordCount; ++i) {
+        wire[2 * i] = (uint8_t)(words[i] >> 8);
+        wire[2 * i + 1] = (uint8_t)(words[i] & 0xFFu);
+    }
+
+    const uint8_t count = (uint8_t)(wordCount * 2);
+    uint64_t value = 0;
+    for (uint8_t i = 0; i < count; ++i) {
+        const uint8_t source = (uint8_t)(byteOrder[i] - '0');
+        value |= (uint64_t)wire[source] << (8 * i);
+    }
+    return value;
+}
+
+static void test_bool_helpers(void)
+{
+    TEST_ASSERT_EQUAL_HEX16(0x0001, DataConversion::mergeBoolToUint16(true));
+    TEST_ASSERT_EQUAL_HEX16(0x0000, DataConversion::mergeBoolToUint16(false));
+    TEST_ASSERT_TRUE(DataConversion::splitUint16ToBool(0x0001));
+    TEST_ASSERT_TRUE(DataConversion::splitUint16ToBool(0xFF00));
+    TEST_ASSERT_FALSE(DataConversion::splitUint16ToBool(0x0000));
+}
+
+static void test_order_32bit_layouts(void)
+{
+    const uint32_t value = 0x12345678u;
+    uint16_t w1 = 0;
+    uint16_t w2 = 0;
+
+    DataConversion::splitUint32ToUint16(value, w1, w2, DataConversion::Order::ABCD);
+    TEST_ASSERT_EQUAL_HEX16(0x1234, w1);
+    TEST_ASSERT_EQUAL_HEX16(0x5678, w2);
+
+    DataConversion::splitUint32ToUint16(value, w1, w2, DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX16(0x5678, w1);
+    TEST_ASSERT_EQUAL_HEX16(0x1234, w2);
+
+    DataConversion::splitUint32ToUint16(value, w1, w2, DataConversion::Order::BADC);
+    TEST_ASSERT_EQUAL_HEX16(0x3412, w1);
+    TEST_ASSERT_EQUAL_HEX16(0x7856, w2);
+
+    DataConversion::splitUint32ToUint16(value, w1, w2, DataConversion::Order::DCBA);
+    TEST_ASSERT_EQUAL_HEX16(0x7856, w1);
+    TEST_ASSERT_EQUAL_HEX16(0x3412, w2);
+}
+
+static void test_order_64bit_layouts(void)
+{
+    const uint64_t value = 0x123456789ABCDEF0ULL;
+    uint16_t w[4];
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::ABCD);
+    TEST_ASSERT_EQUAL_HEX16(0x1234, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x5678, w[1]);
+    TEST_ASSERT_EQUAL_HEX16(0x9ABC, w[2]);
+    TEST_ASSERT_EQUAL_HEX16(0xDEF0, w[3]);
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX16(0xDEF0, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x9ABC, w[1]);
+    TEST_ASSERT_EQUAL_HEX16(0x5678, w[2]);
+    TEST_ASSERT_EQUAL_HEX16(0x1234, w[3]);
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::BADC);
+    TEST_ASSERT_EQUAL_HEX16(0x3412, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0x7856, w[1]);
+    TEST_ASSERT_EQUAL_HEX16(0xBC9A, w[2]);
+    TEST_ASSERT_EQUAL_HEX16(0xF0DE, w[3]);
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::DCBA);
+    TEST_ASSERT_EQUAL_HEX16(0xF0DE, w[0]);
+    TEST_ASSERT_EQUAL_HEX16(0xBC9A, w[1]);
+    TEST_ASSERT_EQUAL_HEX16(0x7856, w[2]);
+    TEST_ASSERT_EQUAL_HEX16(0x3412, w[3]);
+}
+
+static void test_order_round_trip_32bit(void)
+{
+    const uint32_t values[] = {0u, 1u, 0x12345678u, 0xFFFFFFFFu, 0x80000000u};
+    const DataConversion::Order orders[] = {DataConversion::Order::ABCD, DataConversion::Order::CDAB,
+                                            DataConversion::Order::BADC, DataConversion::Order::DCBA};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t w1 = 0;
+            uint16_t w2 = 0;
+            DataConversion::splitUint32ToUint16(values[i], w1, w2, orders[o]);
+            TEST_ASSERT_EQUAL_HEX32(values[i], DataConversion::mergeUint16ToUint32(w1, w2, orders[o]));
+        }
+    }
+}
+
+static void test_order_round_trip_64bit(void)
+{
+    const uint64_t values[] = {0u, 1u, 0x123456789ABCDEF0ULL, 0xFFFFFFFFFFFFFFFFULL};
+    const DataConversion::Order orders[] = {DataConversion::Order::ABCD, DataConversion::Order::CDAB,
+                                            DataConversion::Order::BADC, DataConversion::Order::DCBA};
+    for (uint8_t o = 0; o < 4; ++o) {
+        for (size_t i = 0; i < sizeof(values) / sizeof(values[0]); ++i) {
+            uint16_t w[4];
+            DataConversion::splitUint64ToUint16(values[i], w[0], w[1], w[2], w[3], orders[o]);
+            TEST_ASSERT_EQUAL_HEX64(values[i],
+                                    DataConversion::mergeUint16ToUint64(w[0], w[1], w[2], w[3], orders[o]));
+        }
+    }
+}
+
+// La prueba de fuego: lo que envia la libreria, leido por RapidScada con el
+// byteOrder documentado, tiene que devolver el mismo valor.
+static void test_rapidscada_compatibility_32bit(void)
+{
+    const uint32_t value = 0x12345678u;
+    uint16_t w[2];
+
+    DataConversion::splitUint32ToUint16(value, w[0], w[1], DataConversion::Order::ABCD);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 2, "3210"));
+
+    DataConversion::splitUint32ToUint16(value, w[0], w[1], DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 2, "1032"));
+
+    DataConversion::splitUint32ToUint16(value, w[0], w[1], DataConversion::Order::BADC);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 2, "2301"));
+
+    DataConversion::splitUint32ToUint16(value, w[0], w[1], DataConversion::Order::DCBA);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 2, "0123"));
+}
+
+static void test_rapidscada_compatibility_64bit(void)
+{
+    const uint64_t value = 0x123456789ABCDEF0ULL;
+    uint16_t w[4];
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::ABCD);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 4, "76543210"));
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::CDAB);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 4, "10325476"));
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::BADC);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 4, "67452301"));
+
+    DataConversion::splitUint64ToUint16(value, w[0], w[1], w[2], w[3], DataConversion::Order::DCBA);
+    TEST_ASSERT_EQUAL_HEX64(value, rapidScadaRead(w, 4, "01234567"));
+}
 
 static void runAllTests()
 {
@@ -339,6 +493,13 @@ static void runAllTests()
     RUN_TEST(test_bit_operations);
     RUN_TEST(test_bit_out_of_range);
     RUN_TEST(test_all_bit_positions);
+    RUN_TEST(test_bool_helpers);
+    RUN_TEST(test_order_32bit_layouts);
+    RUN_TEST(test_order_64bit_layouts);
+    RUN_TEST(test_order_round_trip_32bit);
+    RUN_TEST(test_order_round_trip_64bit);
+    RUN_TEST(test_rapidscada_compatibility_32bit);
+    RUN_TEST(test_rapidscada_compatibility_64bit);
 
     UNITY_END();
 }

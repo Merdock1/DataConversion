@@ -32,6 +32,11 @@ Versions 1.1.0 and 1.2.0 were developed with the collaboration of
   `src/DataConversion.cpp` are now in English. The Spanish documentation stays
   in `README_es.md` and `docs/es/`.
 
+- Compile-time checks that `float` and `double` really are IEEE 754, using
+  `<float.h>` (`FLT_RADIX`, `FLT_MANT_DIG`, `FLT_MAX_EXP`, `DBL_MANT_DIG`,
+  `DBL_MAX_EXP`). On a platform with a different representation the build now
+  fails with a clear message instead of producing wrong registers at runtime.
+
 ### Tests
 
 - New `double` NaN and infinity cases (42 in total, 41 on a board).

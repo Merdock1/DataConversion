@@ -1,14 +1,28 @@
 #include "DataConversion.h"
 
+#include <float.h>
 #include <string.h>
 
 // The IEEE 754 format of `float` (4 bytes) and `double` (8 bytes) is the same
 // on AVR, ESP8266, ESP32, STM32 and a PC. The only difference is that on AVR
 // `double` is 4 bytes, that is, identical to `float`.
 static_assert(sizeof(float) == 4,
-              "DataConversion requiere float de 4 bytes (IEEE 754 binary32)");
+              "DataConversion requires a 4 byte float (IEEE 754 binary32)");
+static_assert(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
+              "DataConversion requires IEEE 754 binary32 for float");
 static_assert(sizeof(double) == 4 || sizeof(double) == 8,
-              "DataConversion solo soporta double de 4 bytes (AVR) u 8 bytes (IEEE 754 binary64)");
+              "DataConversion only supports an 4 byte (AVR) or 8 byte double");
+#if defined(__SIZEOF_DOUBLE__) && (__SIZEOF_DOUBLE__ == 8)
+static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024,
+              "DataConversion requires IEEE 754 binary64 for an 8 byte double");
+#elif defined(__SIZEOF_DOUBLE__)
+static_assert(DBL_MANT_DIG == 24 && DBL_MAX_EXP == 128,
+              "DataConversion requires a 4 byte double to be IEEE 754 binary32");
+#else
+static_assert((sizeof(double) == 8 && DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024) ||
+                  (sizeof(double) == 4 && DBL_MANT_DIG == 24 && DBL_MAX_EXP == 128),
+              "DataConversion requires an IEEE 754 binary64 or binary32 double");
+#endif
 
 namespace {
 

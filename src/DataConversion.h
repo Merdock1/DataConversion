@@ -93,7 +93,9 @@ public:
      * inside the same holding register.
      *
      * @param states Array of states (true = 1, false = 0).
-     * @param count Number of states to pack (0 to 16).
+     * @param count Number of states to pack. Values greater than 16 are
+     *        treated as 16: elements from index 16 on are neither read nor
+     *        written.
      * @return The word with the states packed.
      */
     static uint16_t mergeBoolsToUint16(const bool *states, uint8_t count);
@@ -105,7 +107,9 @@ public:
      *
      * @param valueUi16 The word to read the states from.
      * @param states Destination array.
-     * @param count Number of states to extract (0 to 16).
+     * @param count Number of states to extract. Values greater than 16 are
+     *        treated as 16: elements from index 16 on are neither read nor
+     *        written.
      */
     static void splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count);
 
@@ -120,6 +124,8 @@ public:
      * @param words Destination array of wordCount registers.
      * @param wordCount Number of registers to write.
      * @return The number of characters packed (not counting the '\0').
+     *         An exact fit and a truncation return the same value; compare the
+     *         result with strlen(text) to tell them apart.
      */
     static size_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);
 
@@ -133,7 +139,9 @@ public:
      * @param wordCount Number of registers to read.
      * @param dest Destination buffer.
      * @param destSize Capacity of the buffer, terminator included.
-     * @return The number of characters copied, not counting the '\0'.
+     * @return The number of characters copied, not counting the '\0'. It does
+     *         not report whether the destination was too small: compare it with
+     *         the expected length to detect a truncated read.
      */
     static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);
 

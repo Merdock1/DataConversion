@@ -33,7 +33,7 @@ These registers are used to reference specific memory addresses.
 // Enum is used to name the registration numbers.
 enum ModbusRegisters
 {
-  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in Function bitRead() and bitWrite.
+  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in DataConversion::readBit() and setBit().
   NR_MERGEINT8TOUINT16,    // Register 1: Merging 2 signed 8-bit values to an unsigned 16-bit value. Used in Function mergeInt8ToUint16() and splitUint16ToInt8().
   NR_TOTAL_REGISTERS       // Total number of registers.
 };

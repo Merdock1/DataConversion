@@ -19,7 +19,7 @@ The DataConversion library now provides platform-independent bit manipulation fu
 - DataConversion::setBit() to set a specific bit.
 - DataConversion::clearBit() to clear a specific bit.
 - DataConversion::toggleBit() to toggle a specific bit.
-These can be used as an alternative to Arduino's built-in bitRead() and bitWrite().
+They work the same on every platform and reject positions >= 16, unlike Arduino's bitRead()/bitWrite() macros.
 */
 #ifdef ESP8266
 #include <ESP8266WiFi.h>
@@ -41,7 +41,7 @@ These registers are used to reference specific memory addresses.
 // Enum is used to name the registration numbers.
 enum ModbusRegisters
 {
-  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in Function bitRead() and bitWrite.
+  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in DataConversion::readBit() and setBit().
   NR_TOTAL_REGISTERS       // Total number of registers.
 };
 

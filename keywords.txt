@@ -10,6 +10,8 @@ DataConversion	KEYWORD1
 #######################################
 # Methods and Functions (KEYWORD2)
 #######################################
+mergeBoolToUint16	KEYWORD2
+splitUint16ToBool	KEYWORD2
 mergeInt8ToUint16	KEYWORD2
 splitUint16ToInt8	KEYWORD2
 mergeUint8ToUint16	KEYWORD2

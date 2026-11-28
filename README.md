@@ -228,6 +228,11 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
     *   Linux: `~/Arduino/libraries/`
 3.  Restart the Arduino IDE.
 
+### PlatformIO
+```ini
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.2.0
+```
+
 ## Usage
 
 Here are some basic examples of how to use the library:
@@ -360,6 +365,10 @@ pio test -e uno --without-uploading   # compile only, no board needed
 ```
 
 The test suite covers round trips for every type, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the release history.
 
 ## Contributing
 

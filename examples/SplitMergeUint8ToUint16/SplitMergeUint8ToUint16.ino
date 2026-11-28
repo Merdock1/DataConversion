@@ -14,12 +14,11 @@
 */
 
 /*
-These write and read bit functions in variables are redundant.
-Since within the arduino framework they exist.
-bitRead() to read a specific bit from a variable.
-https://www.arduino.cc/reference/en/language/functions/bits-and-bytes/bitread/
-bitWrite() to write a specific bit from a variable.
-https://www.arduino.cc/reference/en/language/functions/bits-and-bytes/bitwrite/
+The library also provides platform-independent bit functions:
+- DataConversion::readBit() reads a specific bit.
+- DataConversion::setBit(), clearBit() and toggleBit() write a specific bit.
+They accept positions 0..15 and ignore out-of-range values, so they behave
+the same on AVR, ESP8266, ESP32 and STM32.
 */
 #ifdef ESP8266
 #include <ESP8266WiFi.h>
@@ -41,7 +40,7 @@ These registers are used to reference specific memory addresses.
 // Enum is used to name the registration numbers.
 enum ModbusRegisters
 {
-  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in Function bitRead() and bitWrite.
+  NR_STATE_16BIT_REGISTER, // Register 0: State register (16-bit). Used in DataConversion::readBit() and setBit().
   NR_MERGEINT8TOUINT16,    // Register 1: Merging 2 signed 8-bit values to an unsigned 16-bit value. Used in Function mergeInt8ToUint16() and splitUint16ToInt8().
   NR_MERGEUINT8TOUINT16,   // Register 2: Merging 2 unsigned 8-bit values to an unsigned 16-bit value. Used in Function mergeUint8ToUint16() and splitUint16ToUint8().
   NR_TOTAL_REGISTERS       // Total number of registers.

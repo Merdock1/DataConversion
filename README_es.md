@@ -129,7 +129,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 En PlatformIO, como dependencia:
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.1.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.2.0
 ```
 
 ## Uso
@@ -227,6 +227,10 @@ Los tests cubren la ida y vuelta de todos los tipos, los casos límite de bits (
 * [Rapid Scada v6 — `ModbusUtils.ApplyByteOrder`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ModbusUtils.cs "ApplyByteOrder"): la permutación de bytes que se aplica a los registros.
 * [Rapid Scada v6 — `ElemGroup.GetElemVal`](https://github.com/RapidScada/scada-v6/blob/master/ScadaComm/OpenDrivers/DrvModbus.Common/Protocol/ElemGroup.cs "GetElemVal"): cómo se convierte el buffer permutado con `BitConverter`.
 * [Documentación de Rapid Scada](https://rapidscada.org/documentation/ "Rapid Scada docs"): referencia general de configuración.
+
+## Historial de cambios
+
+Ver [CHANGELOG.md](CHANGELOG.md).
 
 ## Licencia
 

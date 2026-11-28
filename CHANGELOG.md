@@ -1,0 +1,67 @@
+# Historial de cambios
+
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
+versionado sigue [SemVer](https://semver.org/lang/es/).
+
+## [1.2.0] - 2026-11-28
+
+### Agregado
+
+- `DataConversion::Order` con los cuatro órdenes de registro que se usan en
+  Modbus (`ABCD`, `CDAB`, `BADC`, `DCBA`) y sobrecargas para todas las
+  conversiones de 32 y 64 bits. `ABCD` sigue siendo el valor por defecto, así
+  que el código existente no cambia.
+- `mergeBoolToUint16()` y `splitUint16ToBool()` para valores de 1 bit
+  (bobinas/booleanos), completando la cobertura de 1, 8, 16, 32 y 64 bits.
+- Tabla de equivalencia entre `Order` y el campo `byteOrder` del driver Modbus
+  de Rapid Scada, con el algoritmo de Rapid Scada replicado en los tests.
+
+### Documentado
+
+- Modelo de transporte Modbus: el registro de 16 bits es big-endian por
+  protocolo; la librería solo elige el orden de los registros.
+- Tabla de tipos por tamaño (1, 8, 16, 32 y 64 bits) y de plataformas
+  soportadas (AVR, ESP8266, ESP32, STM32 y PC).
+- Bibliografía revisada: se reemplazó el enlace de Schneider Electric (devuelve
+  403) por la especificación oficial de Modbus y por el código fuente de
+  Rapid Scada.
+- Comentarios obsoletos de los ejemplos ("estas funciones son redundantes",
+  "usadas en bitRead/bitWrite").
+- `test/README` describe los 24 tests reales, en lugar del texto de plantilla
+  de PlatformIO. Se eliminaron `include/` y `lib/`, que solo contenían los
+  README de plantilla y no se usan en una librería de Arduino.
+
+## [1.1.0] - 2026-11-28
+
+### Corregido
+
+- **Crítico:** `splitDoubleToUint16()` leía 8 bytes de un `double` de 4 bytes
+  en AVR (lectura fuera de límites). Ahora copia solo `sizeof(double)`.
+- `mergeUint16ToInt32()` y `mergeUint16ToInt64()` desplazaban valores con signo:
+  comportamiento indefinido cuando cambiaba el bit 31/63.
+- `setBit()`, `clearBit()` y `toggleBit()` usaban `1 << 15` con `int` de 16 bits
+  en AVR: comportamiento indefinido.
+- `float` y `double` se convertían con `reinterpret_cast` y `union`, violando
+  las reglas de strict aliasing; ahora usan `memcpy`.
+
+### Cambiado
+
+- La librería ya no depende de `Arduino.h`: se compila como C++ estándar.
+- Estructura al formato de librería de Arduino 1.5 (`library.properties`,
+  `keywords.txt` y `examples/` en la raíz). El `.zip` ya instala correctamente.
+- `keywords.txt`: la clase es `KEYWORD1` y los métodos `KEYWORD2`.
+- `platformio.ini` orientado a `pio test` (una librería no tiene `main()`, por
+  eso `pio run` fallaba al enlazar).
+
+### Agregado
+
+- `doubleBytes()` para consultar el tamaño de `double` en tiempo de ejecución.
+- 24 tests con Unity, ejecutables en el host con UBSan y ASan.
+- `scripts/build_examples.sh` y CI que compila AVR, ESP8266, ESP32, STM32 y los
+  11 ejemplos.
+- README y README_es corregidos: ejemplo 3 (`setBit` sobre un bit ya encendido),
+  placas soportadas por cada ejemplo y el caso `double` en AVR.
+
+## [1.0.0]
+
+- Versión inicial: conversiones de 8, 16, 32 y 64 bits y manipulación de bits.

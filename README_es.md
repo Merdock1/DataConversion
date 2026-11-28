@@ -50,6 +50,24 @@ hr = DataConversion::setBit(hr, 7);    // activar un estado
 hr = DataConversion::clearBit(hr, 7);  // reconocerlo
 ```
 
+### Leer, modificar, escribir
+
+Modbus no tiene una función que escriba un solo bit de un registro de retención: el HR se escribe siempre como una palabra completa de 16 bits. Por eso, la única forma segura de cambiar uno de los 16 estados, o un campo de un valor de 32/64 bits, es:
+
+1. **Leer** el registro (FC 03).
+2. **Modificar** la copia en memoria con `setBit()`, `clearBit()` o `toggleBit()`.
+3. **Escribir** el registro completo de vuelta (FC 06 o FC 16).
+
+```cpp
+uint16_t hr = leerRegistro(REG);          // 1) leer la palabra completa
+hr = DataConversion::setBit(hr, 3);       // 2) cambiar un solo estado
+escribirRegistro(REG, hr);                // 3) escribir la palabra completa
+```
+
+Escribir sin leer antes pierde todos los estados que cambiaron mientras tanto. Y si dos equipos escriben el mismo registro, uno pisa al otro sin avisar. La regla práctica es: **cada registro tiene un solo dueño** — o el equipo publica sus estados y el maestro solo lee, o el maestro escribe comandos y el equipo solo lee.
+
+`examples/ReadModifyWrite` es un maestro Modbus TCP completo que hace los tres pasos contra un equipo remoto.
+
 En `examples/BitStatesInRegister` hay un sketch completo que corre en cualquier placa.
 
 > **Importante:** el `bool` de esta librería es un **0/1 dentro de un registro de retención**. Las *bobinas* de Modbus (FC 01/05/15) son otra cosa: van **empaquetadas de a un bit, 8 por byte**. Para bobinas hay que usar las funciones de bobina de la librería Modbus que estés usando.
@@ -243,7 +261,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.1
 ```
 
 ## Uso
@@ -325,6 +343,7 @@ En `examples/` hay un ejemplo por carpeta, como pide el IDE de Arduino:
 
 - `NewBitManipulation` — **el único que corre en cualquier placa**, incluido Arduino Uno: solo usa `Serial`.
 - `BitStatesInRegister` — 16 estados (alarmas, válvulas, límites) dentro de un registro de retención, empaquetados y desarmados con `mergeBoolsToUint16()`/`splitUint16ToBools()` y editados bit a bit. **Corre en cualquier placa**, incluido Arduino Uno.
+- `ReadModifyWrite` — maestro Modbus TCP que lee un registro de un equipo remoto, cambia uno de sus 16 estados y escribe la palabra completa de vuelta (FC 03 + FC 06). Necesita ESP8266/ESP32 y un esclavo en la red.
 - `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
 - `ExampleAll` — demostración completa de todas las conversiones y de los bits.
 - `SplitMerge*` — un ejemplo por cada tipo de dato.
@@ -340,7 +359,7 @@ pio test -e native                      # 31 tests en la PC, con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
-./scripts/build_examples.sh             # compila los 12 ejemplos
+./scripts/build_examples.sh             # compila los 13 ejemplos
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```
 

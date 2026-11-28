@@ -6,6 +6,22 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.4.1] - 2026-11-28
+
+### Agregado
+
+- Ejemplo `ReadModifyWrite`: maestro Modbus TCP que lee un registro de un
+  equipo remoto, cambia uno de sus 16 estados y escribe la palabra completa de
+  vuelta (FC 03 + FC 06), con una máquina de estados que no encima pedidos.
+
+### Documentado
+
+- Recomendación **leer, modificar, escribir**: Modbus no permite escribir un
+  bit suelto de un registro de retención, así que cambiar un estado exige
+  leer el registro completo, modificarlo en memoria y escribirlo de vuelta.
+  Se explica por qué escribir sin leer pierde cambios y por qué cada registro
+  debe tener un solo dueño.
+
 ## [1.4.0] - 2026-11-28
 
 ### Agregado

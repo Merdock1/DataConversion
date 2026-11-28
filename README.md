@@ -63,6 +63,24 @@ hr = DataConversion::setBit(hr, 7);    // raise one state
 hr = DataConversion::clearBit(hr, 7);  // acknowledge it
 ```
 
+### Read, modify, write
+
+Modbus has no function that writes a single bit of a holding register: a HR is always written as a whole 16-bit word. So the only safe way to change one of the 16 states, or one field of a 32/64-bit value, is:
+
+1. **Read** the register (FC 03).
+2. **Modify** the copy in memory with `setBit()`, `clearBit()` or `toggleBit()`.
+3. **Write** the whole register back (FC 06 or FC 16).
+
+```cpp
+uint16_t hr = readHoldingRegister(REG);   // 1) read the whole word
+hr = DataConversion::setBit(hr, 3);       // 2) change only one state
+writeHoldingRegister(REG, hr);            // 3) write the whole word back
+```
+
+Writing without reading first loses every state that changed in the meantime. And if two devices write the same register, one silently overwrites the other. The practical rule is: **each register has a single owner** — either the device publishes its states and the master only reads, or the master writes commands and the device only reads.
+
+`examples/ReadModifyWrite` is a complete Modbus TCP master that performs the three steps against a remote device.
+
 See `examples/BitStatesInRegister` for a complete sketch that runs on any board.
 
 ## Modbus Data Representation
@@ -260,7 +278,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.1
 ```
 
 ## Usage
@@ -369,6 +387,7 @@ The library includes several examples in the `examples/` directory (one folder p
 *   **`ExampleAll.ino`**: A comprehensive demonstration showing how to use all merge and split functions for various data types. It also includes usage of the bit manipulation functions.
 *   **`NewBitManipulation.ino`**: Specifically highlights the usage of the new bit manipulation functions (`setBit`, `clearBit`, `readBit`, `toggleBit`).
 *   **`BitStatesInRegister.ino`**: 16 discrete states (alarms, valves, limits) kept in one holding register, packed and unpacked with `mergeBoolsToUint16()`/`splitUint16ToBools()` and edited bit by bit. Runs on any board, including an Arduino Uno.
+*   **`ReadModifyWrite.ino`**: Modbus TCP master that reads a holding register from a remote device, changes one of its 16 states and writes the whole word back (FC 03 + FC 06). Needs ESP8266/ESP32 and a slave on the network.
 *   **`BitTo16bitRegister.ino`**: Shows how to read and write individual bits of a 16-bit register using the library's bit manipulation functions. This example demonstrates their use as a platform-independent alternative to Arduino's built-in `bitRead()` and `bitWrite()`.
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
@@ -414,7 +433,7 @@ pio test -e native                    # 17 unit tests on the PC, with UBSan + AS
 pio test -e esp32                     # same tests on an ESP32 board
 pio test -e uno                       # same tests on an Arduino Uno
 pio test -e uno --without-uploading   # compile only, no board needed
-./scripts/build_examples.sh           # compile all 12 examples
+./scripts/build_examples.sh           # compile all 13 examples
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 

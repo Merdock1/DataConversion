@@ -475,6 +475,20 @@ See [CHANGELOG.md](CHANGELOG.md) for the release history ([español](CHANGELOG.e
 *   **Fernando Montes de Oca** — author and maintainer.
 *   **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High) — AI collaborator: code review, the memory and undefined-behaviour fixes released in 1.1.0, the configurable register order, the Unity test suite and the documentation released in 1.2.0.
 
+## Versioning
+
+The library follows [SemVer](https://semver.org/):
+
+* **patch** — fixes that do not change the public API;
+* **minor** — new functions, new enums, or a change in a return type (widening
+  `uint16_t` to `size_t` is source compatible, but it is still an API change);
+* **major** — removed or renamed functions.
+
+Known exception: `v1.5.2` widened the return type of `splitStringToUint16()`
+from `uint16_t` to `size_t` inside a patch release. It was documented as a fix
+because it corrected a wrap-around bug; from now on, a change like that goes in
+a minor release.
+
 ## Contributing
 
 Contributions are welcome! If you find any issues or have suggestions for improvements, please open an issue or submit a pull request on the GitHub repository.

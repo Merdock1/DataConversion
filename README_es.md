@@ -414,6 +414,21 @@ Ver [CHANGELOG.es.md](CHANGELOG.es.md) ([English version](CHANGELOG.md)).
 - **Fernando Montes de Oca** — autor y mantenedor.
 - **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High) — colaborador de IA: revisión de código, las correcciones de memoria y comportamiento indefinido de la 1.1.0, el orden de registros configurable, la batería de tests con Unity y la documentación de la 1.2.0.
 
+## Versionado
+
+La librería sigue [SemVer](https://semver.org/lang/es/):
+
+- **parche**: correcciones que no cambian la API pública;
+- **menor**: funciones nuevas, enums nuevos, o un cambio de tipo de retorno
+  (pasar de `uint16_t` a `size_t` es compatible en el código, pero sigue siendo
+  un cambio de API);
+- **mayor**: funciones eliminadas o renombradas.
+
+Excepción conocida: la `v1.5.2` cambió el tipo de retorno de
+`splitStringToUint16()` de `uint16_t` a `size_t` dentro de una versión de
+parche. Se documentó como corrección porque arreglaba un desborde; de ahora en
+adelante, un cambio así va en una versión menor.
+
 ## Contribuir
 
 Las contribuciones son bienvenidas: abrí un issue o mandá un pull request. Si agregás un tipo de dato o un orden nuevo, agregá su test en `test/test_dataconversion/` y actualizá la tabla de auditoría.

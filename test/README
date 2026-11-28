@@ -16,3 +16,26 @@ Ejecutar:
     pio test -e native                      # en la PC, con UBSan y ASan
     pio test -e esp32                       # en una placa ESP32
     pio test -e uno --without-uploading     # solo compila
+
+## Donde corre cada cosa
+
+| Entorno | Qué hace | Casos |
+| --- | --- | --- |
+| `native` | ejecuta la suite completa | 38 |
+| `esp32`, `esp8266` | compila (no hay placa en CI) | 37 |
+| `uno` | compila; en CI no se ejecuta | 37 |
+
+La rama AVR de `test_double_avr_layout` (la que comprueba que en AVR las
+partes con datos son 3 y 4) **solo se ejecuta con hardware real**: no hay
+simulador disponible en el entorno de desarrollo ni en el CI de GitHub, y en
+la PC `sizeof(double)` es 8, así que el camino de 4 bytes no se puede
+reproducir. Lo que sí garantiza el build es `static_assert(sizeof(double) == 4)`
+en esa rama.
+
+Para ejecutarla en una placa:
+
+    pio test -e uno
+
+Para cerrar esta brecha habría que agregar `simavr` al runner de CI
+(`apt-get install simavr` con `test_testing_command` en `[env:uno]`), que no se
+pudo probar desde acá.

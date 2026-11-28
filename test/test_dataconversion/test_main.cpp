@@ -814,6 +814,35 @@ static void test_array_null_pointers(void)
     DataConversion::splitDoubleToUint16(1.0, nullptr);
 }
 
+
+static void test_double_special_values(void)
+{
+    // En AVR el double es de 32 bits: estos patrones no son representables.
+    if (DataConversion::doubleBytes() != 8) {
+        TEST_ASSERT_TRUE(true);
+        return;
+    }
+
+    const double nanValue = DataConversion::mergeUint16ToDouble(0x7FF8, 0x0000, 0x0000, 0x0000);
+    const double positiveInf = DataConversion::mergeUint16ToDouble(0x7FF0, 0x0000, 0x0000, 0x0000);
+    const double negativeInf = DataConversion::mergeUint16ToDouble(0xFFF0, 0x0000, 0x0000, 0x0000);
+
+    TEST_ASSERT_TRUE(nanValue != nanValue);
+    TEST_ASSERT_TRUE(positiveInf > 1.0e308);
+    TEST_ASSERT_TRUE(negativeInf < -1.0e308);
+
+    uint16_t words[4];
+    DataConversion::splitDoubleToUint16(nanValue, words[0], words[1], words[2], words[3]);
+    TEST_ASSERT_EQUAL_HEX16(0x7FF8, words[0]);
+    TEST_ASSERT_TRUE(sameBits(nanValue,
+                              DataConversion::mergeUint16ToDouble(words[0], words[1], words[2], words[3])));
+
+    DataConversion::splitDoubleToUint16(negativeInf, words[0], words[1], words[2], words[3]);
+    TEST_ASSERT_EQUAL_HEX16(0xFFF0, words[0]);
+    TEST_ASSERT_TRUE(sameBits(negativeInf,
+                              DataConversion::mergeUint16ToDouble(words[0], words[1], words[2], words[3])));
+}
+
 static void runAllTests()
 {
     UNITY_BEGIN();
@@ -843,6 +872,7 @@ static void runAllTests()
     RUN_TEST(test_rapidscada_compatibility_32bit);
     RUN_TEST(test_rapidscada_compatibility_64bit);
     RUN_TEST(test_float_special_values);
+    RUN_TEST(test_double_special_values);
     RUN_TEST(test_order_int32_round_trip);
     RUN_TEST(test_order_int64_round_trip);
     RUN_TEST(test_order_float32_round_trip);

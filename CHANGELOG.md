@@ -6,6 +6,36 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [Unreleased]
+
+### Added
+
+- `CMakeLists.txt` can now configure the repository directly
+  (`cmake -S . -B build`): `cmake_minimum_required()` and `project()` live
+  inside the non ESP-IDF branch, so the ESP-IDF component is untouched.
+
+### Fixed
+
+- `README.md` said "17 unit tests" in the command example; the suite has 42.
+- `scripts/sim/rmw_master.cpp`: the five `readHolding()` calls are now checked
+  like the writes, so a communication failure is reported as such instead of
+  showing up as a wrong value.
+- Two sign-conversion warnings in `src/DataConversion.cpp` (`splitUint16ToBools`
+  and `readBit`), found by enabling `-Wconversion`.
+
+### Changed
+
+- CI: the library is compiled with `-Werror -Wconversion -Wsign-conversion` in
+  C++11 and C++17; the `avr-sim` job has a cache and `timeout-minutes`; a new
+  Windows job compiles with MSVC.
+- The Doxygen comments of `src/DataConversion.h` and the comments of
+  `src/DataConversion.cpp` are now in English. The Spanish documentation stays
+  in `README_es.md` and `docs/es/`.
+
+### Tests
+
+- New `double` NaN and infinity cases (42 in total, 41 on a board).
+
 ## [1.7.0] - 2026-11-28
 
 ### Added

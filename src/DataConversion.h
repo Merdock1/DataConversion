@@ -5,37 +5,37 @@
 #include <stdint.h>
 
 /*
- * DataConversion: union y separacion de registros Modbus.
+ * DataConversion: packing and unpacking of Modbus holding registers.
  *
- * Las conversiones trabajan con el patron de bits de cada tipo, por lo que el
- * resultado es el mismo en AVR, ESP8266, ESP32 y en un PC. No dependen de
- * Arduino.h: la libreria se puede compilar tambien como C++ estandar.
+ * The conversions work on the bit pattern of each type, so the result is the
+ * same on AVR, ESP8266, ESP32, STM32 and a PC. They do not depend on
+ * Arduino.h: the library also compiles as standard C++.
  *
- * ATENCION (double): en AVR (Arduino Uno, Nano, Mega) `double` ocupa 4 bytes,
- * es decir, es identico a `float`. En esas placas las funciones de `double`
- * trabajan con 32 bits y dejan en cero las dos palabras mas significativas.
- * Usar doubleBytes() para conocer el tamano en tiempo de ejecucion.
+ * WARNING (double): on AVR (Arduino Uno, Nano, Mega) `double` is 4 bytes, that
+ * is, identical to `float`. On those boards the `double` functions work with
+ * 32 bits and leave the two most significant words at zero. Use doubleBytes()
+ * to find out the size at runtime.
  */
 
 class DataConversion
 {
 public:
-    // Es una clase de funciones estaticas: no se instancia.
+    // This class only holds static functions: it is not meant to be instantiated.
     DataConversion() = delete;
 
     /**
-     * Orden en que se envian los registros de un valor de 32 o 64 bits.
+     * Order in which the registers of a 32 or 64 bit value are sent.
      *
-     * El protocolo Modbus define el registro de 16 bits como big-endian: el
-     * byte mas significativo viaja primero. Eso NO lo cambia esta libreria.
-     * Lo que si es convencion del fabricante es el orden de los registros.
+     * The Modbus protocol defines the 16 bit register as big-endian: the most
+     * significant byte travels first. This library does NOT change that. What
+     * is a manufacturer convention is the order of the registers.
      *
-     *   ABCD  MSW primero, bytes intactos (defecto, convencion habitual)
-     *   CDAB  registros invertidos (LSW primero), bytes intactos
-     *   BADC  bytes invertidos dentro de cada registro, MSW primero
-     *   DCBA  todo invertido (equivale a little-endian completo)
+     *   ABCD  MSW first, bytes untouched (default, usual convention)
+     *   CDAB  words reversed (LSW first), bytes untouched
+     *   BADC  bytes reversed inside each register, MSW first
+     *   DCBA  everything reversed (full little-endian)
      *
-     * Equivalencia con el campo "byteOrder" del driver Modbus de RapidScada:
+     * Equivalence with the "byteOrder" field of the Rapid Scada Modbus driver:
      *
      *   layout   2 bytes   4 bytes   8 bytes
      *   ABCD       10       3210      76543210
@@ -45,10 +45,10 @@ public:
      */
     enum class Order : uint8_t
     {
-        ABCD = 0, ///< MSW primero, bytes intactos (defecto)
-        CDAB = 1, ///< registros invertidos
-        BADC = 2, ///< bytes invertidos dentro de cada registro
-        DCBA = 3  ///< registros y bytes invertidos
+        ABCD = 0, ///< MSW first, bytes untouched (default)
+        CDAB = 1, ///< words reversed
+        BADC = 2, ///< bytes reversed inside each register
+        DCBA = 3  ///< words and bytes reversed
     };
 
     /**
@@ -70,70 +70,70 @@ public:
     static void splitUint16ToInt8(uint16_t valueUi16, int8_t &firstI8Value, int8_t &secondI8Value);
 
     /**
-     * Empaqueta un valor booleano (1 bit) en una palabra.
+     * Packs a boolean (1 bit) value into a word.
      *
-     * @param value El valor logico.
-     * @return 1 si es verdadero, 0 si es falso.
+     * @param value The logical value.
+     * @return 1 if true, 0 if false.
      */
     static uint16_t mergeBoolToUint16(bool value);
 
     /**
-     * Extrae un valor booleano (1 bit) de una palabra.
+     * Extracts a boolean (1 bit) value from a word.
      *
-     * @param valueUi16 La palabra de la que leer.
-     * @return true si la palabra es distinta de 0.
+     * @param valueUi16 The word to read.
+     * @return true if the word is not 0.
      */
     static bool splitUint16ToBool(uint16_t valueUi16);
 
     /**
-     * Empaqueta hasta 16 estados de 1 bit en una palabra.
+     * Packs up to 16 one-bit states into a single word.
      *
-     * El primer elemento se guarda en el bit 0 (LSB) y el ultimo en el bit 15.
-     * Es el patron que usan muchos equipos que guardan 16 alarmas o estados
-     * dentro de un mismo registro de retencion.
+     * The first element is stored in bit 0 (LSB) and the last one in bit 15.
+     * This is the pattern used by many devices that keep 16 alarms or states
+     * inside the same holding register.
      *
-     * @param states Array de estados (true = 1, false = 0).
-     * @param count Cantidad de estados a empaquetar (0 a 16).
-     * @return La palabra con los estados empaquetados.
+     * @param states Array of states (true = 1, false = 0).
+     * @param count Number of states to pack (0 to 16).
+     * @return The word with the states packed.
      */
     static uint16_t mergeBoolsToUint16(const bool *states, uint8_t count);
 
     /**
-     * Extrae hasta 16 estados de 1 bit desde una palabra.
+     * Extracts up to 16 one-bit states from a word.
      *
-     * El bit 0 va al primer elemento del array y el bit 15 al ultimo.
+     * Bit 0 goes to the first element of the array and bit 15 to the last one.
      *
-     * @param valueUi16 La palabra de la que leer los estados.
-     * @param states Array de destino.
-     * @param count Cantidad de estados a extraer (0 a 16).
+     * @param valueUi16 The word to read the states from.
+     * @param states Destination array.
+     * @param count Number of states to extract (0 to 16).
      */
     static void splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count);
 
     /**
-     * Empaqueta una cadena ASCII en registros de 16 bits.
+     * Packs an ASCII string into 16 bit registers.
      *
-     * Convencion Modbus: dos caracteres por registro, el primero en el byte
-     * mas significativo. Si la cadena es mas corta que wordCount*2 se rellena
-     * con ceros; si es mas larga se trunca.
+     * Modbus convention: two characters per register, the first one in the most
+     * significant byte. If the string is shorter than wordCount*2 it is padded
+     * with zeros; if it is longer it is truncated.
      *
-     * @param text La cadena a empaquetar (puede ser nullptr).
-     * @param words Array de destino, de wordCount registros.
-     * @param wordCount Cantidad de registros a escribir.
-     * @return La cantidad de caracteres empaquetados (sin contar el '\0').
+     * @param text The string to pack (may be nullptr).
+     * @param words Destination array of wordCount registers.
+     * @param wordCount Number of registers to write.
+     * @return The number of characters packed (not counting the '\0').
      */
     static size_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);
 
     /**
-     * Reconstruye una cadena ASCII a partir de registros de 16 bits.
+     * Rebuilds an ASCII string from 16 bit registers.
      *
-     * Se detiene en el primer byte nulo (relleno) o al llenar el destino.
-     * El resultado siempre queda terminado en '\0'.
+     * It stops at the first zero byte (padding) or when the destination is
+     * full. The result is always terminated with '\0'.
      *
-     * @param words Array de registros de origen (puede ser nullptr).
-     * @param wordCount Cantidad de registros a leer.
-     * @param dest Buffer de destino.
-     * @param destSize Capacidad del buffer, incluido el terminador.
-     * @return La cantidad de caracteres copiados, sin contar el '\0'.
+     * @param words Source array of registers (may be nullptr).
+     * @param wordCount Number of registers to read.
+     * @param dest Destination buffer.
+     * @param destSize Capacity of the buffer, terminator included.
+     * @return The number of characters copied, not counting the '\0'.
      */
     static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);
 
@@ -267,11 +267,11 @@ public:
     /**
      * Splits a double value into four uint16_t parts.
      *
-     * En AVR (double de 4 bytes) solo dos de las cuatro partes llevan
-     * informacion y las otras dos valen 0. Cuales son depende del orden:
-     *   - con Order::ABCD (defecto) o BADC -> partes 3 y 4;
-     *   - con Order::CDAB o DCBA, que invierten los registros -> partes 1 y 2.
-     * Ver doubleBytes().
+     * On AVR (4 byte double) only two of the four parts carry information and
+     * the other two are 0. Which ones depends on the order:
+     *   - with Order::ABCD (default) or BADC -> parts 3 and 4;
+     *   - with Order::CDAB or DCBA, which reverse the registers -> parts 1 and 2.
+     * See doubleBytes().
      *
      * @param dblValue The double value to split.
      * @param dblPart1 Reference to the resulting first part.
@@ -284,19 +284,20 @@ public:
     /**
      * Returns the size in bytes of `double` on the current platform.
      *
-     * @return 4 en AVR (donde double es igual a float), 8 en ESP8266, ESP32 y PC.
+     * @return 4 on AVR (where double is the same as float), 8 on ESP8266,
+     *         ESP32, STM32 and a PC.
      */
     static uint8_t doubleBytes();
 
     /**
-     * @name Conversiones sobre un array de registros
+     * @name Conversions over an array of registers
      *
-     * Las mismas conversiones, recibiendo o dejando los registros en un array
-     * `uint16_t[]`. Es la forma natural de trabajar con las pilas Modbus, que
-     * entregan y esperan los datos asi. El llamador garantiza que el array
-     * tiene 2 elementos (32 bits) o 4 (64 bits).
+     * The same conversions, taking or leaving the registers in a
+     * `uint16_t[]`. This is the natural way to work with Modbus stacks, which
+     * hand over and expect the data like that. The caller guarantees that the
+     * array has 2 elements (32 bits) or 4 (64 bits).
      *
-     * `order` es opcional y vale Order::ABCD por defecto.
+     * `order` is optional and defaults to Order::ABCD.
      */
     ///@{
     static int32_t mergeUint16ToInt32(const uint16_t *words, Order order = Order::ABCD);
@@ -314,11 +315,11 @@ public:
     ///@}
 
     /**
-     * @name Conversiones con orden de registros explicito
+     * @name Conversions with an explicit register order
      *
-     * Mismas conversiones que arriba, pero indicando en que orden viajan los
-     * registros. Ver enum Order y la tabla de equivalencia con RapidScada.
-     * Sirven para hablar con equipos que invierten las palabras o los bytes.
+     * Same conversions as above, but stating the order in which the registers
+     * travel. See the Order enum and the equivalence table with Rapid Scada.
+     * They are for talking to devices that reverse the words or the bytes.
      */
     ///@{
     static int32_t mergeUint16ToInt32(uint16_t ui16part1, uint16_t ui16part2, Order order);

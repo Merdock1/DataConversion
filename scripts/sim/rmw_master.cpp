@@ -213,7 +213,7 @@ int main(int argc, char **argv)
     check("escribir la palabra completa", writeHolding(100, modified));
 
     uint16_t readBack = 0;
-    readHolding(100, &readBack, 1);
+    check("leer de vuelta 100", readHolding(100, &readBack, 1));
     check("leer de vuelta", readBack == 0x0002, "0x0002");
     check("estado 1 se conservo", DataConversion::readBit(readBack, 1));
     check("estado 3 quedo apagado", !DataConversion::readBit(readBack, 3));
@@ -230,7 +230,7 @@ int main(int argc, char **argv)
 
     check("FC06 con la palabra empaquetada", writeHolding(101, packed));
     uint16_t packedBack = 0;
-    readHolding(101, &packedBack, 1);
+    check("leer 101", readHolding(101, &packedBack, 1));
     bool unpacked[16];
     for (uint8_t i = 0; i < 16; ++i) {
         unpacked[i] = !states[i]; // valor opuesto, para que la comparacion signifique algo
@@ -250,7 +250,7 @@ int main(int argc, char **argv)
     check("escribir 2 registros", writeHoldingMultiple(110, words, 2));
 
     uint16_t wire[2] = {0, 0};
-    readHolding(110, wire, 2);
+    check("leer 110", readHolding(110, wire, 2));
     check("el cable lleva 0x5678 0x1234", wire[0] == 0x5678 && wire[1] == 0x1234);
 
     const uint32_t restored = DataConversion::mergeUint16ToUint32(wire[0], wire[1], DataConversion::Order::CDAB);
@@ -265,7 +265,7 @@ int main(int argc, char **argv)
     check("escribir 4 registros", writeHoldingMultiple(120, words64, 4));
 
     uint16_t wire64[4] = {0, 0, 0, 0};
-    readHolding(120, wire64, 4);
+    check("leer 120", readHolding(120, wire64, 4));
     const uint64_t restored64 = DataConversion::mergeUint16ToUint64(wire64[0], wire64[1], wire64[2], wire64[3]);
     check("ida y vuelta de 64 bits", restored64 == reference64, "0xDEADBEEFCAFEBABE");
 
@@ -278,7 +278,7 @@ int main(int argc, char **argv)
     check("escribir la cadena", writeHoldingMultiple(130, text, 2));
 
     uint16_t textWire[2] = {0, 0};
-    readHolding(130, textWire, 2);
+    check("leer 130", readHolding(130, textWire, 2));
     char textBack[8];
     DataConversion::mergeUint16ToString(textWire, 2, textBack, sizeof(textBack));
     check("mergeUint16ToString", std::string(textBack) == "SPRY", textBack);

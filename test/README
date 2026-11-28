@@ -1,6 +1,6 @@
 # Tests
 
-`test_dataconversion/test_main.cpp` contiene 41 casos escritos con Unity (40 en placa: el de cadenas largas necesita memoria de la PC):
+`test_dataconversion/test_main.cpp` contiene 42 casos escritos con Unity (41 en placa: el de cadenas largas necesita memoria de la PC):
 
 - ida y vuelta de todos los tipos (8, 16, 32 y 64 bits);
 - los cuatro ordenes de registro (ABCD, CDAB, BADC, DCBA);
@@ -21,10 +21,10 @@ Ejecutar:
 
 | Entorno | Qué hace | Casos |
 | --- | --- | --- |
-| `native` | ejecuta la suite completa | 41 |
-| `uno-sim` | ejecuta la suite en AVR con simavr (en CI) | 40 |
-| `uno` | ejecuta en una placa real conectada | 40 |
-| `esp32`, `esp8266` | compila (no hay placa en CI) | 40 |
+| `native` | ejecuta la suite completa | 42 |
+| `uno-sim` | ejecuta la suite en AVR con simavr (en CI) | 41 |
+| `uno` | ejecuta en una placa real conectada | 41 |
+| `esp32`, `esp8266` | compila (no hay placa en CI) | 41 |
 
 La rama AVR de `test_double_avr_layout` (la que comprueba que en AVR las
 partes con datos son 3 y 4) **no se puede reproducir en la PC**, porque ahí

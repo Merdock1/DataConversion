@@ -12,6 +12,11 @@ if(ESP_PLATFORM)
         INCLUDE_DIRS "src"
     )
 else()
+    # Permite configurar el repositorio directamente (cmake -S . -B build),
+    # ademas de usarlo con add_subdirectory() o FetchContent.
+    cmake_minimum_required(VERSION 3.14)
+    project(DataConversion LANGUAGES CXX)
+
     add_library(DataConversion STATIC src/DataConversion.cpp)
     target_include_directories(DataConversion PUBLIC src)
     target_compile_features(DataConversion PUBLIC cxx_std_11)

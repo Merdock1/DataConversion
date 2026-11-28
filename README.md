@@ -455,7 +455,7 @@ It checks that read–modify–write preserves the other 15 states, that `CDAB` 
 | ESP8266 | 8 bytes | yes | compiled with xtensa-lx106 |
 | ESP32 | 8 bytes | yes | compiled with xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | yes | compiled with arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | yes | 41 unit tests under UBSan + ASan |
+| PC (x86-64) | 8 bytes | yes | 42 unit tests under UBSan + ASan |
 
 The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes that `int` is 16 or 32 bits, so it behaves the same on AVR, ESP and STM32.
 
@@ -464,7 +464,7 @@ The library uses fixed-width types (`uint8_t`, `int32_t`, ...) and never assumes
 The library has no `setup()`/`loop()` of its own, so the entry point is `pio test` (not `pio run`):
 
 ```bash
-pio test -e native                    # 17 unit tests on the PC, with UBSan + ASan
+pio test -e native                    # 42 unit tests on the PC (41 on a board), with UBSan + ASan
 pio test -e esp32                     # same tests on an ESP32 board
 pio test -e uno                       # same tests on an Arduino Uno
 pio test -e uno --without-uploading   # compile only, no board needed
@@ -473,7 +473,7 @@ pio test -e uno-sim --without-uploading  # run the suite on AVR with simavr (apt
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 
-The suite has 41 cases (40 on a board, since the long-string one needs PC memory) and covers round trips for every type, the four register orders for every type, Rapid Scada compatibility, ASCII strings including one longer than 65535 characters, NaN and infinities, the packing of 16 one-bit states, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
+The suite has 42 cases (41 on a board, since the long-string one needs PC memory) and covers round trips for every type, the four register orders for every type, Rapid Scada compatibility, ASCII strings including one longer than 65535 characters, NaN and infinities, the packing of 16 one-bit states, the bit-manipulation edge cases (bit 15, out-of-range positions) and the AVR layout of `double`.
 
 ## Changelog
 

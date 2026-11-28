@@ -29,6 +29,15 @@ jobs:
           path: ~/.platformio
           key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
 
+      - name: Compilar la librería con banderas estrictas
+        run: |
+          for std in gnu++11 gnu++17; do
+            echo "== $std =="
+            g++ -std=$std -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion \
+                -Wshadow -Wstrict-aliasing=2 -Werror \
+                -I src -c src/DataConversion.cpp -o /tmp/dataconversion.o
+          done
+
       - name: Tests en el host (UBSan + ASan)
         run: pio test -e native
 
@@ -84,6 +93,7 @@ jobs:
   avr-sim:
     name: Tests en AVR (simavr)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -99,5 +109,23 @@ jobs:
       - name: Instalar PlatformIO
         run: pip install "platformio==6.2.0"
 
+      - name: Cache de PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          restore-keys: pio-${{ runner.os }}-
+
       - name: Ejecutar la suite en AVR
         run: pio test -e uno-sim --without-uploading
+
+  msvc:
+    name: Compilación con MSVC (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar y compilar con CMake
+        run: |
+          cmake -S . -B build -A x64
+          cmake --build build --config Release

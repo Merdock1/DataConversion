@@ -2,9 +2,9 @@
 
 #include <string.h>
 
-// El formato IEEE 754 de `float` (4 bytes) y `double` (8 bytes) es el mismo en
-// AVR, ESP8266, ESP32 y en un PC. La unica diferencia es que en AVR `double`
-// ocupa 4 bytes, es decir, es identico a `float`.
+// The IEEE 754 format of `float` (4 bytes) and `double` (8 bytes) is the same
+// on AVR, ESP8266, ESP32, STM32 and a PC. The only difference is that on AVR
+// `double` is 4 bytes, that is, identical to `float`.
 static_assert(sizeof(float) == 4,
               "DataConversion requiere float de 4 bytes (IEEE 754 binary32)");
 static_assert(sizeof(double) == 4 || sizeof(double) == 8,
@@ -12,10 +12,10 @@ static_assert(sizeof(double) == 4 || sizeof(double) == 8,
 
 namespace {
 
-// Reinterpretacion de patrones de bits sin comportamiento indefinido.
-// El estandar no garantiza el acceso por puntero entre tipos incompatibles
-// (strict aliasing) ni las conversiones entre tipos con signo y sin signo,
-// asi que se copia la memoria, que preserva el patron exacto de bits.
+// Bit pattern reinterpretation without undefined behaviour.
+// The standard does not guarantee pointer access between incompatible types
+// (strict aliasing) nor conversions between signed and unsigned types, so the
+// memory is copied, which preserves the exact bit pattern.
 inline int8_t asInt8(uint8_t value)
 {
     int8_t result;
@@ -37,12 +37,12 @@ inline int64_t asInt64(uint64_t value)
     return result;
 }
 
-// Empaca el patron de bits de un `double` en un entero de 64 bits.
-// El tamano se resuelve en tiempo de compilacion: no queda rama muerta.
-// En AVR (`double` de 4 bytes, igual a `float`) el valor util vive en los 32
-// bits bajos y los altos quedan en cero, sin depender del endianness.
+// Packs the bit pattern of a `double` into a 64 bit integer.
+// The size is resolved at compile time: no dead branch is left.
+// On AVR (4 byte `double`, the same as `float`) the useful value lives in the
+// low 32 bits and the high ones stay at zero, whatever the endianness.
 #if defined(__SIZEOF_DOUBLE__) && (__SIZEOF_DOUBLE__ == 8)
-// double de 64 bits (ESP8266, ESP32, STM32, PC): patron IEEE 754 completo.
+// 64 bit double (ESP8266, ESP32, STM32, PC): the full IEEE 754 pattern.
 inline uint64_t doubleToBits(double value)
 {
     uint64_t bits = 0;
@@ -57,7 +57,7 @@ inline double bitsToDouble(uint64_t bits)
     return value;
 }
 #elif defined(__SIZEOF_DOUBLE__)
-// double de 4 bytes (AVR): el valor util vive en los 32 bits bajos.
+// 4 byte double (AVR): the useful value lives in the low 32 bits.
 static_assert(sizeof(double) == 4, "double de 4 bytes esperado en esta plataforma");
 
 inline uint64_t doubleToBits(double value)
@@ -75,9 +75,9 @@ inline double bitsToDouble(uint64_t bits)
     return value;
 }
 #else
-// Compilador que no define __SIZEOF_DOUBLE__ (por ejemplo MSVC): se decide
-// con sizeof(double), que igual es constante de compilacion. Las dos ramas
-// copian tamanos correctos, asi que ninguna puede desbordar.
+// Compiler that does not define __SIZEOF_DOUBLE__ (MSVC, for example): it is
+// decided with sizeof(double), which is still a compile time constant. Both
+// branches copy correct sizes, so neither of them can overflow.
 inline uint64_t doubleToBits(double value)
 {
     uint64_t bits = 0;
@@ -104,8 +104,8 @@ inline double bitsToDouble(uint64_t bits)
 }
 #endif
 
-// Invierte los registros y/o los bytes de un valor de 2 o 4 registros.
-// La operacion es su propia inversa: sirve tanto para separar como para unir.
+// Reverses the registers and/or the bytes of a 2 or 4 register value.
+// The operation is its own inverse: it works for splitting and for merging.
 inline void applyOrder(uint16_t *words, uint8_t count, DataConversion::Order order)
 {
     const bool reverseWords = (order == DataConversion::Order::CDAB ||
@@ -144,13 +144,13 @@ void DataConversion::splitUint16ToInt8(uint16_t valueUi16, int8_t &firstI8Value,
     secondI8Value = asInt8((uint8_t)(valueUi16 & 0xFFu));
 }
 
-// Empaqueta un valor booleano (1 bit) en una palabra
+// Packs a boolean (1 bit) value into a word
 uint16_t DataConversion::mergeBoolToUint16(bool value)
 {
     return value ? (uint16_t)1u : (uint16_t)0u;
 }
 
-// Extrae un valor booleano (1 bit) de una palabra
+// Extracts a boolean (1 bit) value from a word
 bool DataConversion::splitUint16ToBool(uint16_t valueUi16)
 {
     return valueUi16 != 0;
@@ -169,7 +169,7 @@ void DataConversion::splitUint16ToUint8(uint16_t valueUi16, uint8_t &firstUi8Val
     secondUi8Value = (uint8_t)(valueUi16 & 0xFFu);
 }
 
-// Empaqueta hasta 16 estados de 1 bit en una palabra (bit 0 = primer estado).
+// Packs up to 16 one-bit states into a word (bit 0 = first state).
 uint16_t DataConversion::mergeBoolsToUint16(const bool *states, uint8_t count)
 {
     uint16_t word = 0;
@@ -187,7 +187,7 @@ uint16_t DataConversion::mergeBoolsToUint16(const bool *states, uint8_t count)
     return word;
 }
 
-// Extrae hasta 16 estados de 1 bit desde una palabra (bit 0 = primer estado).
+// Extracts up to 16 one-bit states from a word (bit 0 = first state).
 void DataConversion::splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count)
 {
     if (states == nullptr || count == 0) {
@@ -197,12 +197,12 @@ void DataConversion::splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_
         count = 16;
     }
     for (uint8_t i = 0; i < count; ++i) {
-        states[i] = ((valueUi16 >> i) & 0x1u) != 0;
+        states[i] = (((uint16_t)(valueUi16 >> i)) & 0x1u) != 0;
     }
 }
 
-// Empaqueta una cadena ASCII en registros: dos caracteres por registro,
-// el primero en el byte mas significativo (convencion Modbus).
+// Packs an ASCII string into registers: two characters per register, the first
+// one in the most significant byte (Modbus convention).
 size_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount)
 {
     size_t written = 0;
@@ -227,7 +227,7 @@ size_t DataConversion::splitStringToUint16(const char *text, uint16_t *words, ui
     return written;
 }
 
-// Reconstruye una cadena ASCII desde registros. Corta en el primer byte nulo.
+// Rebuilds an ASCII string from registers. Stops at the first zero byte.
 size_t DataConversion::mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize)
 {
     size_t written = 0;
@@ -261,7 +261,7 @@ size_t DataConversion::mergeUint16ToString(const uint16_t *words, uint16_t wordC
 }
 
 // ---------------------------------------------------------------------------
-// 32 bits (2 registros)
+// 32 bits (2 registers)
 // ---------------------------------------------------------------------------
 
 int32_t DataConversion::mergeUint16ToInt32(uint16_t ui16part1, uint16_t ui16part2)
@@ -353,7 +353,7 @@ void DataConversion::splitFloat32ToUint16(float valueF32, uint16_t &ui16part1, u
 }
 
 // ---------------------------------------------------------------------------
-// 64 bits (4 registros)
+// 64 bits (4 registers)
 // ---------------------------------------------------------------------------
 
 int64_t DataConversion::mergeUint16ToInt64(uint16_t int64Part1, uint16_t int64Part2, uint16_t int64Part3, uint16_t int64Part4)
@@ -467,7 +467,7 @@ void DataConversion::splitDoubleToUint16(double dblValue, uint16_t &dblPart1, ui
 }
 
 // ---------------------------------------------------------------------------
-// Variantes sobre un array de registros
+// Variants over an array of registers
 // ---------------------------------------------------------------------------
 
 int32_t DataConversion::mergeUint16ToInt32(const uint16_t *words, Order order)
@@ -542,7 +542,7 @@ void DataConversion::splitDoubleToUint16(double value, uint16_t *words, Order or
     splitDoubleToUint16(value, words[0], words[1], words[2], words[3], order);
 }
 
-// Cantidad de bytes que ocupa un double en esta plataforma.
+// Size in bytes of a double on this platform.
 uint8_t DataConversion::doubleBytes()
 {
     return (uint8_t)sizeof(double);
@@ -566,7 +566,7 @@ uint16_t DataConversion::clearBit(uint16_t data, uint8_t bitPosition)
 bool DataConversion::readBit(uint16_t data, uint8_t bitPosition)
 {
     if (bitPosition >= 16) return false;
-    return ((data >> bitPosition) & 0x1u) != 0;
+    return (((uint16_t)(data >> bitPosition)) & 0x1u) != 0;
 }
 
 // Toggles a specific bit in a uint16_t value.

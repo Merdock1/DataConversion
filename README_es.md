@@ -17,7 +17,7 @@ Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus]
 - **Orden de registros configurable** (`ABCD`, `CDAB`, `BADC`, `DCBA`) para hablar con equipos que invierten las palabras o los bytes.
 - Funciones de bits independientes de la plataforma: `setBit`, `clearBit`, `readBit`, `toggleBit`.
 - Sin dependencias: no necesita `Arduino.h`, se compila como C++ estándar.
-- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 41 tests automáticos.
+- Verificada en AVR, ESP8266, ESP32, STM32 y PC, con 42 tests automáticos.
 
 ## Tipos cubiertos
 
@@ -261,7 +261,7 @@ Comprueba que leer-modificar-escribir preserva los otros 15 estados, que `CDAB` 
 | ESP8266 | 8 bytes | sí | compilado con xtensa-lx106 |
 | ESP32 | 8 bytes | sí | compilado con xtensa-esp32 |
 | STM32 (Cortex-M0/M4) | 8 bytes | sí | compilado con arm-none-eabi-g++ 7.2 |
-| PC (x86-64) | 8 bytes | sí | 41 tests con UBSan + ASan |
+| PC (x86-64) | 8 bytes | sí | 42 tests con UBSan + ASan |
 
 La librería usa tipos de ancho fijo (`uint8_t`, `int32_t`, …) y nunca supone que `int` sea de 16 o 32 bits, así que se comporta igual en AVR, ESP y STM32.
 
@@ -391,7 +391,7 @@ Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp826
 La librería no tiene `setup()`/`loop()` propios, por eso el comando es `pio test` (no `pio run`, que antes fallaba al enlazar):
 
 ```bash
-pio test -e native                      # 41 tests en la PC (40 en placa), con UBSan y ASan
+pio test -e native                      # 42 tests en la PC (41 en placa), con UBSan y ASan
 pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa

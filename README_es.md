@@ -232,6 +232,11 @@ Los tests cubren la ida y vuelta de todos los tipos, los casos límite de bits (
 
 Ver [CHANGELOG.md](CHANGELOG.md).
 
+## Colaboradores
+
+* **Fernando Montes de Oca** — autor y mantenedor.
+* **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High) — colaborador de IA: revisión de código, las correcciones de memoria y comportamiento indefinido de la 1.1.0, el orden de registros configurable, la batería de tests con Unity y la documentación de la 1.2.0.
+
 ## Licencia
 
 MIT. Ver [LICENSE](LICENSE).

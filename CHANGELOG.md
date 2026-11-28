@@ -3,6 +3,9 @@
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
 versionado sigue [SemVer](https://semver.org/lang/es/).
 
+Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
+**DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
+
 ## [1.2.0] - 2026-11-28
 
 ### Agregado

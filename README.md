@@ -370,6 +370,11 @@ The test suite covers round trips for every type, the bit-manipulation edge case
 
 See [CHANGELOG.md](CHANGELOG.md) for the release history.
 
+## Credits
+
+*   **Fernando Montes de Oca** — author and maintainer.
+*   **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High) — AI collaborator: code review, the memory and undefined-behaviour fixes released in 1.1.0, the configurable register order, the Unity test suite and the documentation released in 1.2.0.
+
 ## Contributing
 
 Contributions are welcome! If you find any issues or have suggestions for improvements, please open an issue or submit a pull request on the GitHub repository.

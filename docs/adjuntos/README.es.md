@@ -9,6 +9,7 @@ registros, capturas de pantalla.
 ```
 docs/adjuntos/
 ├── modbus/        especificaciones oficiales del protocolo (ya cargadas, ver su README)
+├── plataformas/   referencias de Arduino / PlatformIO / ESP-IDF / STM32 (ver su README)
 ├── equipos/       manuales y datasheets por equipo
 ├── rapidscada/    documentación del SCADA
 └── capturas/      imágenes que se usan en las páginas de docs/

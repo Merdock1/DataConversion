@@ -8,6 +8,7 @@ application notes, register-map spreadsheets, screenshots.
 ```
 docs/adjuntos/
 ├── modbus/        official protocol specifications (already loaded, see its README)
+├── plataformas/   Arduino / PlatformIO / ESP-IDF / STM32 references (see its README)
 ├── equipos/       manuals and datasheets per device
 ├── rapidscada/    SCADA documentation
 └── capturas/      images used by the pages in docs/

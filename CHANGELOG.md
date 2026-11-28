@@ -6,6 +6,32 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [1.5.0] - 2026-11-28
+
+### Added
+
+- ESP-IDF support: a root `CMakeLists.txt` registers the library as a native
+  component. Since it no longer uses any Arduino API, it needs no
+  `REQUIRES arduino-esp32`, so it can be dropped into `components/` of a plain
+  ESP-IDF project.
+- Official Modbus specifications in `docs/adjuntos/modbus/`, with the EULA that
+  their licence requires.
+- Platform references in `docs/adjuntos/plataformas/`: the Arduino library
+  specification (and the `extras/` convention), PlatformIO `lib_deps` pinning,
+  ESP-IDF components and STM32.
+- The whole documentation set is bilingual: `X.md` in English, `X.es.md` in
+  Spanish.
+
+### Documented
+
+- Audit against the official PDFs, which corrected three of our own statements:
+  data encoding is **§4.2** (not §4.3), the quote is `‘big-Endian’`, and two
+  documents carry stale PDF metadata dates.
+
+### Changed
+
+- RELEASE: nothing in the API changed; this is backwards compatible with 1.4.x.
+
 ## [1.4.2] - 2026-11-28
 
 ### Added

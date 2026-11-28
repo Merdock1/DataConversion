@@ -6,6 +6,32 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.5.0] - 2026-11-28
+
+### Agregado
+
+- Soporte de ESP-IDF: un `CMakeLists.txt` en la raíz registra la librería como
+  componente nativo. Como ya no usa ninguna API de Arduino, no necesita
+  `REQUIRES arduino-esp32`, así que se puede copiar en `components/` de un
+  proyecto ESP-IDF sin más.
+- Especificaciones oficiales de Modbus en `docs/adjuntos/modbus/`, con la EULA
+  que exige su licencia.
+- Referencias de plataformas en `docs/adjuntos/plataformas/`: especificación de
+  librerías de Arduino (y la convención `extras/`), fijado de versiones en
+  `lib_deps` de PlatformIO, componentes de ESP-IDF y STM32.
+- Todo el conjunto de documentación es bilingüe: `X.md` en inglés y `X.es.md`
+  en español.
+
+### Documentado
+
+- Auditoría contra los PDFs oficiales, que corrigió tres afirmaciones nuestras:
+  la codificación de datos es la **§4.2** (no §4.3), la cita es `‘big-Endian’`
+  y dos documentos tienen fechas de metadatos desactualizadas.
+
+### Cambiado
+
+- La API no cambió: es compatible hacia atrás con 1.4.x.
+
 ## [1.4.2] - 2026-11-28
 
 ### Agregado

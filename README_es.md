@@ -279,7 +279,17 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.2
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.5.0
+```
+
+### ESP-IDF
+
+La librería no usa ninguna API de Arduino, así que funciona como componente
+nativo de ESP-IDF (ver [`CMakeLists.txt`](CMakeLists.txt)):
+
+```bash
+cd <tu-proyecto-esp-idf>
+git clone https://github.com/Merdock1/DataConversion.git components/DataConversion
 ```
 
 ## Uso

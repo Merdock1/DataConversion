@@ -282,7 +282,16 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.4.2
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.5.0
+```
+
+### ESP-IDF
+The library does not use any Arduino API, so it works as a plain ESP-IDF
+component (see [`CMakeLists.txt`](CMakeLists.txt)):
+
+```bash
+cd <your-esp-idf-project>
+git clone https://github.com/Merdock1/DataConversion.git components/DataConversion
 ```
 
 ## Usage

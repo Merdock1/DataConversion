@@ -42,6 +42,11 @@ The official Modbus specifications are already loaded in
 with an [analysis of their content](adjuntos/modbus/analysis.md)
 ([español](adjuntos/modbus/analysis.es.md)) and the EULA their licence requires.
 
+Platform references — Arduino library specification, PlatformIO `lib_deps`,
+ESP-IDF components and STM32 — are in
+[`adjuntos/plataformas/`](adjuntos/plataformas/README.md)
+([español](adjuntos/plataformas/README.es.md)).
+
 ## How to add a page / Cómo agregar una página
 
 1. Add the file under `en/modbus/` and its pair under `es/modbus/` — the repo is

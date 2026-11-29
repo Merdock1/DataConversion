@@ -9,7 +9,7 @@ sizes that a Modbus register table can hold, plus text.
 | 8 bit | `uint8_t`, `int8_t` | 1 (two bytes packed) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 bit | `uint16_t`, `int16_t` | 1 | native type, plus the bit helpers |
 | 32 bit | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, with and without `Order` |
-| 64 bit | `uint64_t`, `int64_t`, `double` | 4 (2 on AVR) | `split`/`merge`, with and without `Order` |
+| 64 bit | `uint64_t`, `int64_t`, `double` | 4 (2 on AVR, where `double` = `float`) | `split`/`merge`, with and without `Order` |
 | text | ASCII | ceil(chars / 2) | `splitStringToUint16`, `mergeUint16ToString` |
 
 ## Ranges
@@ -21,8 +21,11 @@ sizes that a Modbus register table can hold, plus text.
 | `uint32_t` | 0 | 4 294 967 295 |
 | `int32_t` | -2 147 483 648 | 2 147 483 647 |
 | `int64_t` | -9 223 372 036 854 775 808 | 9 223 372 036 854 775 807 |
-| `float` | ±1.18e-38 (7 digits) | ±3.40e+38 (7 digits) |
-| `double` (8 bytes) | ±2.23e-308 (15-16 digits) | ±1.79e+308 (15-16 digits) |
+| `float` | -3.40e+38 | +3.40e+38 |
+| `double` (8 bytes) | -1.79e+308 | +1.79e+308 |
+
+The smallest positive normal values are `1.18e-38` (`float`) and `2.23e-308`
+(`double`). `float` keeps 7 significant digits, `double` 15-16.
 
 ## Sizes per platform
 
@@ -44,8 +47,11 @@ board.
 On AVR, `double` is 4 bytes: the same as `float`. It is a compiler property and
 cannot be changed. Therefore:
 
-* `splitDoubleToUint16()` fills only parts 3 and 4; parts 1 and 2 are `0`.
-* `mergeUint16ToDouble()` reads parts 3 and 4 and ignores the rest.
+* `splitDoubleToUint16()` leaves the value in two of the four parts: parts 3 and
+  4 with `Order::ABCD` (default) or `BADC`, and parts 1 and 2 with `CDAB` or
+  `DCBA`, which reverse the registers. The other two parts are `0`.
+* `mergeUint16ToDouble()` reads the value from those same two parts and ignores
+  the rest.
 * A 64-bit double sent by a PLC is **not representable** on an AVR.
 * Round trips (`split` then `merge`) are lossless on every platform.
 

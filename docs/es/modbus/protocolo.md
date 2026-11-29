@@ -10,7 +10,7 @@ licencia.
 | Tema | Qué dice la especificación | Consecuencia para la librería |
 | --- | --- | --- |
 | Tamaño del registro | El registro de retención es de 16 bits (`0x0000`–`0xFFFF`) y se direcciona desde 0 | Todo valor es una secuencia de palabras `uint16_t` |
-| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | La librería nunca reordena los bytes dentro de un registro: eso es del transporte |
+| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | Con `ABCD` (por defecto) y `CDAB` la librería deja intactos los bytes dentro de un registro: eso es del transporte. `BADC` y `DCBA` los invierten a propósito, para equipos fuera de norma |
 | Trama | ADU = unit id + PDU (+ CRC en serie, + MBAP en TCP) | La librería solo produce y consume el **campo de datos** del PDU |
 | FC 03 | Leer registros de retención, hasta **125** por pedido | Cuántos valores entran en un pedido queda acotado por esto |
 | FC 06 | Escribir un registro | Para un valor de 16 bits |

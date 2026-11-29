@@ -10,7 +10,7 @@ accepting its licence.
 | Topic | What the spec says | Consequence for the library |
 | --- | --- | --- |
 | Register size | A holding register is 16 bits, `0x0000`–`0xFFFF`, addressed from 0 | Every value is a sequence of `uint16_t` words |
-| Byte order | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | The library never reorders the bytes inside a register; that is the transport's job |
+| Byte order | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | With `ABCD` (default) and `CDAB` the library leaves the bytes inside a register untouched: that is the transport's job. `BADC` and `DCBA` reverse them on purpose, for devices that deviate from the standard |
 | Frame | ADU = unit id + PDU (+ CRC on serial, + MBAP on TCP) | The library only produces and consumes the **data field** of the PDU |
 | FC 03 | Read Holding Registers, up to **125** registers per request | How many values fit in one request is bounded by this |
 | FC 06 | Write Single Register, one register | Used for one 16-bit value |

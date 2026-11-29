@@ -134,7 +134,7 @@ It is crucial to understand that this library **assumes the underlying Modbus co
 
 ### Choosing the register order (`Order`)
 
-The Modbus specification fixes one thing: **a holding register is a 16-bit big-endian word**, most significant byte first. This library never touches the byte order inside a register, because that belongs to the transport. What the specification does *not* fix is **the order of the registers** that make up a 32-bit or 64-bit value, and that is exactly what `DataConversion::Order` selects:
+The Modbus specification fixes one thing: **a holding register is a 16-bit big-endian word**, most significant byte first. This library leaves the byte order inside a register untouched for `Order::ABCD` (default) and `CDAB`, because that belongs to the transport; `BADC` and `DCBA` reverse those bytes on purpose, for devices that deviate from the standard. What the specification does *not* fix is **the order of the registers** that make up a 32-bit or 64-bit value, and that is exactly what `DataConversion::Order` selects:
 
 | Order | Registers sent | Typical use |
 | --- | --- | --- |
@@ -228,8 +228,8 @@ Table 3: Data types represented in number of 16-bit words.
 
 On AVR boards (Arduino Uno, Nano, Mega) `double` is **4 bytes**, exactly the same as `float`. This is a property of the compiler, not of this library, and it cannot be changed. Therefore:
 
-*   `splitDoubleToUint16()` only fills parts 3 and 4; parts 1 and 2 are always `0`.
-*   `mergeUint16ToDouble()` reads the value from parts 3 and 4 and ignores parts 1 and 2.
+*   `splitDoubleToUint16()` leaves the value in two of the four parts: parts 3 and 4 with `Order::ABCD` (default) or `BADC`, and parts 1 and 2 with `CDAB` or `DCBA`, which reverse the registers. The other two parts are always `0`.
+*   `mergeUint16ToDouble()` reads the value from those same two parts and ignores the rest.
 *   A 64-bit double produced by a PLC cannot be represented on an AVR board: you would need `float` precision or a different data type.
 *   Round trips (`split` then `merge`) are lossless on every platform.
 
@@ -253,8 +253,10 @@ Min/Max values for common types:
 | `uint32_t` (unsigned long on ESP32)     | 0                                             | 4,294,967,295                                |
 | `int32_t` (signed long on ESP32)        | -2,147,483,648                                | 2,147,483,647                                |
 | `int64_t` (long long)                   | -9,223,372,036,854,775,808                    | 9,223,372,036,854,775,807                    |
-| `float` (32-bit)                        | approx. 1.18e-38 (7 significant digits)       | approx. 3.40e+38 (7 significant digits)      |
-| `double` (64-bit on ESP32)              | approx. 2.23e-308 (15-16 significant digits)  | approx. 1.79e+308 (15-16 significant digits) |
+| `float` (32-bit)                        | approx. -3.40e+38                             | approx. 3.40e+38                             |
+| `double` (64-bit on ESP32)              | approx. -1.79e+308                            | approx. 1.79e+308                            |
+
+The smallest positive normal values are about `1.18e-38` for `float` and `2.23e-308` for `double`. `float` keeps 7 significant digits and `double` keeps 15-16.
 
 ## Floating Point Precision
 

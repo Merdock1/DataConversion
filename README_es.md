@@ -27,7 +27,7 @@ Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus]
 | 8 | `uint8_t`, `int8_t` | 1 (dos bytes empaquetados) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 | `uint16_t`, `int16_t` | 1 | tipo nativo, más las funciones de bits |
 | 32 | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, con y sin `Order` |
-| 64 | `uint64_t`, `int64_t`, `double` | 4 (2 en AVR) | `split`/`merge`, con y sin `Order` |
+| 64 | `uint64_t`, `int64_t`, `double` | 4 (2 en AVR, donde `double` = `float`) | `split`/`merge`, con y sin `Order` |
 | texto | ASCII | techo(caracteres / 2) | `splitStringToUint16`, `mergeUint16ToString` |
 
 ### 1 bit dentro de un registro de retención
@@ -152,8 +152,10 @@ Rangos de los tipos más usados:
 | `uint32_t` | 0 | 4 294 967 295 |
 | `int32_t` | -2 147 483 648 | 2 147 483 647 |
 | `int64_t` | -9 223 372 036 854 775 808 | 9 223 372 036 854 775 807 |
-| `float` | aprox. 1,18e-38 (7 dígitos) | aprox. 3,40e+38 (7 dígitos) |
-| `double` (64 bits) | aprox. 2,23e-308 (15-16 dígitos) | aprox. 1,79e+308 (15-16 dígitos) |
+| `float` | aprox. -3,40e+38 | aprox. 3,40e+38 |
+| `double` (64 bits) | aprox. -1,79e+308 | aprox. 1,79e+308 |
+
+Los valores positivos normales más chicos son `1,18e-38` para `float` y `2,23e-308` para `double`. `float` mantiene 7 dígitos significativos y `double`, 15-16.
 
 ## Precisión de punto flotante
 
@@ -171,8 +173,8 @@ En AVR (Arduino Uno, Nano, Mega) `double` ocupa **4 bytes**, exactamente igual q
 
 Por eso:
 
-- `splitDoubleToUint16()` solo llena las partes 3 y 4; las partes 1 y 2 valen siempre `0`.
-- `mergeUint16ToDouble()` toma el valor de las partes 3 y 4 e ignora las partes 1 y 2.
+- `splitDoubleToUint16()` deja el valor en dos de las cuatro partes: en las partes 3 y 4 con `Order::ABCD` (por defecto) o `BADC`, y en las partes 1 y 2 con `CDAB` o `DCBA`, que invierten los registros. Las otras dos valen siempre `0`.
+- `mergeUint16ToDouble()` toma el valor de esas mismas dos partes e ignora el resto.
 - Un `double` de 64 bits enviado por un PLC **no es representable** en un AVR: hay que usar precisión `float` u otro tipo.
 - La ida y vuelta (`split` y luego `merge`) no pierde información en ninguna plataforma.
 
@@ -182,7 +184,7 @@ Por eso:
 
 ## Modelo de transporte y orden de registros
 
-El protocolo Modbus define una cosa y no deja margen: **el registro de retención es una palabra de 16 bits transmitida con el byte más significativo primero**. Por eso esta librería **no toca el orden de los bytes dentro de un registro**: eso pertenece al transporte.
+El protocolo Modbus define una cosa y no deja margen: **el registro de retención es una palabra de 16 bits transmitida con el byte más significativo primero**. Por eso esta librería **no toca el orden de los bytes dentro de un registro** con `Order::ABCD` (por defecto) ni con `CDAB`: eso pertenece al transporte. Con `BADC` y `DCBA` los invierte a pedido, para equipos que no siguen el estándar.
 
 Lo que el protocolo *no* define es **el orden de los registros** que forman un valor de 32 o 64 bits. Eso lo elige el fabricante, y es lo que selecciona `DataConversion::Order`:
 
@@ -232,7 +234,7 @@ Todo lo anterior se contrastó con la *MODBUS Application Protocol Specification
 
 | Tema | Qué dice la especificación | Qué hace esta librería |
 | --- | --- | --- |
-| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | Nunca reordena los bytes dentro de un registro. El `uint16_t` sale MSB primero, y eso lo hace la pila Modbus |
+| Orden de bytes | §4.2 *Data Encoding*: "MODBUS uses a ‘big-Endian’ representation for address and data items… the most significant byte is sent first" | Con `ABCD` y `CDAB` no reordena los bytes dentro de un registro: el `uint16_t` sale MSB primero y eso lo hace la pila Modbus. `BADC` y `DCBA` los invierten a pedido |
 | Tamaño del registro | El registro de retención es de 16 bits (`0x0000`–`0xFFFF`) y se direcciona desde 0 | Todo se expresa como una secuencia de palabras `uint16_t` |
 | Bobinas (1 bit) | FC 01/05/15: las bobinas van **empaquetadas de a un bit, 8 por byte**, y el bit menos significativo del primer byte es la primera bobina | `mergeBoolToUint16`/`splitUint16ToBool` **no** son para bobinas: codifican un 0/1 dentro de un registro de retención. Para bobinas hay que usar las funciones de bobina de la pila Modbus |
 | Límites de petición | FC 03 lee como máximo 125 registros; FC 16 escribe como máximo 123 | Un valor de 64 bits ocupa 4 registros, así que la cantidad de valores por petición queda acotada por esos límites |

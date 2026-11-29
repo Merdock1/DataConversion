@@ -847,7 +847,7 @@ static void test_double_special_values(void)
 #endif
 }
 
-static void runAllTests()
+static int runAllTests()
 {
     UNITY_BEGIN();
 
@@ -896,7 +896,7 @@ static void runAllTests()
     RUN_TEST(test_bool_array_round_trip);
     RUN_TEST(test_bool_array_limits);
 
-    UNITY_END();
+    return UNITY_END();
 }
 
 #if defined(ARDUINO)
@@ -904,14 +904,13 @@ static void runAllTests()
 void setup()
 {
     delay(1000); // margen para que el monitor serie se conecte
-    runAllTests();
+    (void)runAllTests(); // en placa el resultado se ve por el monitor serie
 }
 
 void loop() {}
 #else
 int main(int, char **)
 {
-    runAllTests();
-    return 0;
+    return runAllTests(); // el codigo de salida es la cantidad de fallos
 }
 #endif

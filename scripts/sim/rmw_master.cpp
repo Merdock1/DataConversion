@@ -108,7 +108,11 @@ bool transact(const uint8_t *request, uint8_t requestLength, uint8_t *response, 
 
     // Excepcion Modbus: el bit alto del function code viene encendido.
     if (response[0] & 0x80) {
-        fprintf(stderr, "excepcion modbus 0x%02X\n", response[1]);
+        if (responseLength >= 2) {
+            fprintf(stderr, "modbus exception 0x%02X\n", response[1]);
+        } else {
+            fprintf(stderr, "modbus exception with a short response\n");
+        }
         return false;
     }
     return true;
@@ -129,7 +133,11 @@ bool readHolding(uint16_t address, uint16_t *values, uint16_t count)
     uint8_t response[260];
     uint8_t length = 0;
     if (!transact(request, sizeof(request), response, length)) return false;
-    if (response[0] != 0x03 || response[1] != count * 2 || length < 2 + count * 2) return false;
+    // Primero el largo: response[1] solo tiene sentido si llego al menos 2 bytes.
+    if (length < 2) return false;
+    if (response[0] != 0x03) return false;
+    if (response[1] != (uint8_t)(count * 2)) return false;
+    if (length < (uint8_t)(2 + count * 2)) return false;
 
     for (uint16_t i = 0; i < count; ++i) {
         values[i] = static_cast<uint16_t>((response[2 + 2 * i] << 8) | response[3 + 2 * i]);
@@ -148,7 +156,12 @@ bool writeHolding(uint16_t address, uint16_t value)
 
     uint8_t response[260];
     uint8_t length = 0;
-    return transact(request, sizeof(request), response, length) && response[0] == 0x06;
+    if (!transact(request, sizeof(request), response, length)) return false;
+    // FC 06 responde con: funcion, direccion (2) y valor (2).
+    if (response[0] != 0x06 || length != 5) return false;
+    const uint16_t answerAddress = static_cast<uint16_t>((response[1] << 8) | response[2]);
+    const uint16_t answerValue = static_cast<uint16_t>((response[3] << 8) | response[4]);
+    return answerAddress == address && answerValue == value;
 }
 
 bool writeHoldingMultiple(uint16_t address, const uint16_t *values, uint16_t count)
@@ -170,7 +183,12 @@ bool writeHoldingMultiple(uint16_t address, const uint16_t *values, uint16_t cou
 
     uint8_t response[260];
     uint8_t length = 0;
-    return transact(request, static_cast<uint8_t>(6 + count * 2), response, length) && response[0] == 0x10;
+    if (!transact(request, static_cast<uint8_t>(6 + count * 2), response, length)) return false;
+    // FC 16 responde con: funcion, direccion inicial (2) y cantidad (2).
+    if (response[0] != 0x10 || length != 5) return false;
+    const uint16_t answerAddress = static_cast<uint16_t>((response[1] << 8) | response[2]);
+    const uint16_t answerCount = static_cast<uint16_t>((response[3] << 8) | response[4]);
+    return answerAddress == address && answerCount == count;
 }
 
 int g_failures = 0;

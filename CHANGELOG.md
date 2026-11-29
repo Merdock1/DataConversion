@@ -6,13 +6,17 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
-## [Unreleased]
+## [1.7.1] - 2026-11-28
 
 ### Added
 
 - `CMakeLists.txt` can now configure the repository directly
   (`cmake -S . -B build`): `cmake_minimum_required()` and `project()` live
-  inside the non ESP-IDF branch, so the ESP-IDF component is untouched.
+  inside the non ESP-IDF branch, so the ESP-IDF component is untouched. It also
+  exports the `DataConversion::DataConversion` alias.
+- New `ArrayOverloads` example: the three shapes of the same conversion (by
+  reference, with an `Order`, with an array) and a 64-bit round trip. Runs on
+  any board, Arduino Uno included.
 
 ### Fixed
 
@@ -20,22 +24,40 @@ Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 - `scripts/sim/rmw_master.cpp`: the five `readHolding()` calls are now checked
   like the writes, so a communication failure is reported as such instead of
   showing up as a wrong value.
-- Two sign-conversion warnings in `src/DataConversion.cpp` (`splitUint16ToBools`
-  and `readBit`), found by enabling `-Wconversion`.
+- Two sign-conversion warnings in `src/DataConversion.cpp`
+  (`splitUint16ToBools` and `readBit`), found by enabling `-Wconversion`.
+- `uno-sim`: `stdbuf -oL` in front of `simavr`. A simavr that buffers its output
+  leaves PlatformIO waiting forever, because the test firmware never returns
+  from `loop()`.
+- `test_double_special_values` no longer reports a bare pass on AVR: the body is
+  compiled only when `DBL_MANT_DIG == 53` and the AVR case is reported as
+  ignored.
+- `test_array_null_pointers` now covers the six `split` functions, not two.
 
 ### Changed
 
 - CI: the library is compiled with `-Werror -Wconversion -Wsign-conversion` in
   C++11 and C++17; the `avr-sim` job has a cache and `timeout-minutes`; a new
-  Windows job compiles with MSVC.
-- The Doxygen comments of `src/DataConversion.h` and the comments of
-  `src/DataConversion.cpp` are now in English. The Spanish documentation stays
-  in `README_es.md` and `docs/es/`.
+  Windows job compiles with MSVC and `/W4`; every job uses its own cache key.
+- The Doxygen comments of `src/DataConversion.h`, the comments of
+  `src/DataConversion.cpp` and those of `CMakeLists.txt` are now in English.
+  The Spanish documentation stays in `README_es.md` and `docs/es/`.
+- **Behaviour change on unsupported platforms:** the library now checks at
+  compile time that `float` and `double` are IEEE 754 (`<float.h>`). A platform
+  with another representation used to compile and now fails with a clear
+  message instead of producing wrong registers at runtime.
 
-- Compile-time checks that `float` and `double` really are IEEE 754, using
-  `<float.h>` (`FLT_RADIX`, `FLT_MANT_DIG`, `FLT_MAX_EXP`, `DBL_MANT_DIG`,
-  `DBL_MAX_EXP`). On a platform with a different representation the build now
-  fails with a clear message instead of producing wrong registers at runtime.
+### Documented
+
+- `README.md` and `README_es.md` brought back in line with the code: `Order`,
+  the array overloads, the `size_t` return of `splitStringToUint16`, the boards
+  each example needs and the example count.
+- The ASCII note is no longer self-contradictory: the Modbus specification does
+  not define how text is packed into registers, the library puts the first
+  character in the high byte (`"AB"` becomes `0x4142`) and some devices do the
+  opposite.
+- The type table now states that the types of more than 16 bits (UINT32, INT64,
+  DATETIME...) are manufacturer convention, not part of the standard.
 
 ### Tests
 

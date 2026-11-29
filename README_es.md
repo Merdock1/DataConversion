@@ -283,7 +283,7 @@ Instalación manual: copiá la carpeta `DataConversion` a `Documentos/Arduino/li
 ### PlatformIO
 
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.1
 ```
 
 ### ESP-IDF

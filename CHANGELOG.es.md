@@ -6,13 +6,17 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
-## [Unreleased]
+## [1.7.1] - 2026-11-28
 
 ### Agregado
 
 - `CMakeLists.txt` ahora permite configurar el repositorio directamente
   (`cmake -S . -B build`): `cmake_minimum_required()` y `project()` están
   dentro de la rama que no es ESP-IDF, así que el componente queda intacto.
+  Además exporta el alias `DataConversion::DataConversion`.
+- Ejemplo nuevo `ArrayOverloads`: las tres formas de la misma conversión (por
+  referencias, con `Order` y con un array) y una ida y vuelta de 64 bits. Corre
+  en cualquier placa, incluido Arduino Uno.
 
 ### Corregido
 
@@ -22,21 +26,37 @@ Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
   informa como tal y no como un valor incorrecto.
 - Dos avisos de conversión de signo en `src/DataConversion.cpp`
   (`splitUint16ToBools` y `readBit`), que aparecieron al activar `-Wconversion`.
+- `uno-sim`: `stdbuf -oL` delante de `simavr`. Un simavr que guarde la salida en
+  un búfer deja a PlatformIO esperando para siempre, porque el firmware de test
+  no vuelve nunca de `loop()`.
+- `test_double_special_values` ya no informa un aprobado vacío en AVR: el cuerpo
+  se compila solo con `DBL_MANT_DIG == 53` y el caso de AVR se informa como
+  omitido.
+- `test_array_null_pointers` cubre las seis funciones `split`, no dos.
 
 ### Cambiado
 
 - CI: la librería se compila con `-Werror -Wconversion -Wsign-conversion` en
-  C++11 y C++17; el job `avr-sim` tiene caché y `timeout-minutes`; hay un job
-  nuevo de Windows que compila con MSVC.
-- Los comentarios Doxygen de `src/DataConversion.h` y los comentarios de
-  `src/DataConversion.cpp` quedaron en inglés. La documentación en español
-  sigue en `README_es.md` y `docs/es/`.
+  C++11 y C++17; el job `avr-sim` tiene caché y `timeout-minutes`; hay un job de
+  Windows que compila con MSVC y `/W4`; cada job usa su propia clave de caché.
+- Los comentarios Doxygen de `src/DataConversion.h`, los de
+  `src/DataConversion.cpp` y los de `CMakeLists.txt` quedaron en inglés. La
+  documentación en español sigue en `README_es.md` y `docs/es/`.
+- **Cambio de comportamiento en plataformas no soportadas:** la librería ahora
+  comprueba en compilación que `float` y `double` son IEEE 754 (`<float.h>`).
+  Una plataforma con otra representación compilaba antes y ahora falla con un
+  mensaje claro en lugar de generar registros incorrectos en ejecución.
 
-- Comprobación en tiempo de compilación de que `float` y `double` son
-  realmente IEEE 754, con `<float.h>` (`FLT_RADIX`, `FLT_MANT_DIG`,
-  `FLT_MAX_EXP`, `DBL_MANT_DIG`, `DBL_MAX_EXP`). En una plataforma con otra
-  representación el build ahora falla con un mensaje claro en lugar de generar
-  registros incorrectos en ejecución.
+### Documentado
+
+- `README.md` y `README_es.md` alineados con el código: `Order`, las sobrecargas
+  con array, el retorno `size_t` de `splitStringToUint16`, las placas que
+  necesita cada ejemplo y la cantidad de ejemplos.
+- La nota de ASCII ya no se contradice: la especificación de Modbus no define
+  cómo se empaqueta texto en registros, la librería pone el primer carácter en
+  el byte alto (`"AB"` queda `0x4142`) y algunos equipos hacen lo contrario.
+- La tabla de tipos aclara que los de más de 16 bits (UINT32, INT64,
+  DATETIME…) son convención de fabricante, no parte del estándar.
 
 ### Tests
 

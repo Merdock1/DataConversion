@@ -288,7 +288,7 @@ Since version 1.1.0 the repository follows the Arduino library specification (`l
 
 ### PlatformIO
 ```ini
-lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.0
+lib_deps = https://github.com/Merdock1/DataConversion.git#v1.7.1
 ```
 
 ### ESP-IDF

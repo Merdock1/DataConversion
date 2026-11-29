@@ -55,7 +55,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y gcc-arm-none-eabi
           arm-none-eabi-g++ -std=gnu++14 -mcpu=cortex-m4 -mthumb -Os \
-            -Wall -Wextra -Wpedantic -Wstrict-aliasing=2 \
+            -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion \
+            -Wshadow -Wstrict-aliasing=2 -Werror \
             -I src -c src/DataConversion.cpp -o /tmp/dc-stm32.o
 
   examples:
@@ -120,12 +121,40 @@ jobs:
         run: pio test -e uno-sim --without-uploading
 
   msvc:
-    name: Compilación con MSVC (Windows)
+    name: Compilación y tests con MSVC (Windows)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Traer Unity (misma versión que usa PlatformIO)
+        uses: actions/checkout@v4
+        with:
+          repository: ThrowTheSwitch/Unity
+          ref: v2.6.1
+          path: unity
 
       - name: Configurar y compilar con CMake
         run: |
           cmake -S . -B build -A x64 -DCMAKE_CXX_FLAGS="/W4 /EHsc"
           cmake --build build --config Release
+
+      - name: Entorno de MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Compilar y ejecutar los tests con MSVC
+        shell: pwsh
+        run: |
+          cl /nologo /utf-8 /EHsc /std:c++17 /W4 `
+             /DUNITY_SUPPORT_64=1 /DDATACONVERSION_TEST_HOST=1 `
+             /I src /I unity/src `
+             src\DataConversion.cpp test\test_dataconversion\test_main.cpp unity\src\unity.c `
+             /Fe:build\msvc-tests.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & .\build\msvc-tests.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "Los tests fallaron: $LASTEXITCODE aserciones"
+            exit 1
+          }
+          Write-Host "Tests con MSVC: OK"

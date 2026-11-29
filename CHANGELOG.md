@@ -6,6 +6,51 @@ the versioning follows [SemVer](https://semver.org/).
 Versions 1.1.0 and 1.2.0 were developed with the collaboration of
 **DeepSeek Harness** (DeepSeek V4.1 Flash, reasoning effort: High).
 
+## [1.7.2] - 2026-11-29
+
+Revision of v1.7.1: the seven findings A1–A7 of the external audit, closed.
+
+### Fixed
+
+- `scripts/sim/rmw_master.cpp` validated the responses half-way: `transact()`
+  read `response[1]` to format a Modbus exception without checking that two
+  bytes had arrived, `readHolding()` looked at the function code before the
+  length, and FC 06 / FC 16 only checked the function code, not the echoed
+  address and value or count. Truncated or mismatched responses are now
+  rejected instead of being read past the received bytes or trusted blindly.
+- The native test binary now returns the number of failures as its exit code:
+  `runAllTests()` returns `UNITY_END()` and `main()` returns it. A failing
+  assertion used to end with status 0, which hid failures from anything
+  running `./.pio/build/native/program`.
+- `scripts/sim/run_sim.sh` and `scripts/build_examples.sh` create their log
+  files with `mktemp` and delete them in the `EXIT` trap. Two runs at the same
+  time no longer share `/tmp/dataconv_*.log`, and the files are not left behind.
+
+### Changed
+
+- CI: the Windows job no longer only compiles the library. It fetches Unity at
+  the version PlatformIO resolves (v2.6.1), compiles the whole suite with the
+  MSVC compiler and `/W4`, and runs it; the job fails on the first failing
+  assertion. `/WX` is still off, so the remaining MSVC warnings are visible
+  before they become errors.
+- CI: the STM32 (Cortex-M4) step now uses the same strictness as the host step:
+  `-Wconversion -Wsign-conversion -Wshadow -Werror`.
+
+### Documented
+
+- `splitDoubleToUint16()` no longer claims to fill "only parts 3 and 4": with
+  `CDAB` or `DCBA`, which reverse the registers, the value lands in parts 1
+  and 2. Fixed in both READMEs and in `docs/en|es/modbus/data-types`.
+- The byte order inside a register is only left untouched with `ABCD` and
+  `CDAB`; `BADC` and `DCBA` do reverse those bytes, on request, for devices
+  that depart from the standard.
+- The numeric range table no longer lists the smallest positive normal value as
+  the minimum of `float` and `double`: it shows `-3.40e+38` and `-1.79e+308`,
+  and the smallest normal magnitudes (`1.18e-38` and `2.23e-308`) are now a
+  note below the table.
+- The 64-bit row of the type table states why AVR needs two words: there
+  `double` is 4 bytes, the same as `float`.
+
 ## [1.7.1] - 2026-11-28
 
 ### Added

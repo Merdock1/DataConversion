@@ -6,6 +6,52 @@ versionado sigue [SemVer](https://semver.org/lang/es/).
 Las versiones 1.1.0 y 1.2.0 se desarrollaron con la colaboración de
 **DeepSeek Harness** (DeepSeek V4.1 Flash, razonamiento High).
 
+## [1.7.2] - 2026-11-29
+
+Revisión de v1.7.1: quedan cerrados los siete hallazgos A1–A7 de la auditoría
+externa.
+
+### Corregido
+
+- `scripts/sim/rmw_master.cpp` validaba las respuestas a medias: `transact()`
+  leía `response[1]` para formatear una excepción Modbus sin comprobar que
+  hubieran llegado dos bytes, `readHolding()` miraba el código de función antes
+  que el largo, y FC 06 / FC 16 solo comprobaban el código de función, no la
+  dirección ni el valor o la cantidad devueltos. Ahora una respuesta truncada o
+  que no coincide se rechaza, en lugar de leerse fuera de lo recibido o darse
+  por buena.
+- El binario de tests nativo devuelve la cantidad de fallos como código de
+  salida: `runAllTests()` retorna `UNITY_END()` y `main()` lo devuelve. Antes,
+  una aserción fallida terminaba con estado 0 y ocultaba el fallo a cualquier
+  cosa que ejecutara `./.pio/build/native/program`.
+- `scripts/sim/run_sim.sh` y `scripts/build_examples.sh` crean sus logs con
+  `mktemp` y los borran en el trap de `EXIT`. Dos ejecuciones a la vez ya no
+  comparten `/tmp/dataconv_*.log`, y los archivos no quedan tirados.
+
+### Cambiado
+
+- CI: el job de Windows ya no se limita a compilar la librería. Trae Unity en la
+  versión que resuelve PlatformIO (v2.6.1), compila la suite completa con MSVC y
+  `/W4` y la ejecuta; el job falla en la primera aserción que no pase. `/WX`
+  sigue apagado, así los avisos de MSVC se ven antes de convertirlos en errores.
+- CI: el paso de STM32 (Cortex-M4) usa ahora la misma exigencia que el paso de
+  host: `-Wconversion -Wsign-conversion -Wshadow -Werror`.
+
+### Documentado
+
+- `splitDoubleToUint16()` ya no dice que llena "solo las partes 3 y 4": con
+  `CDAB` o `DCBA`, que invierten los registros, el valor cae en las partes 1
+  y 2. Corregido en los dos README y en `docs/en|es/modbus/data-types`.
+- El orden de los bytes dentro de un registro solo queda intacto con `ABCD` y
+  `CDAB`; `BADC` y `DCBA` sí invierten esos bytes, a pedido, para equipos que se
+  apartan del estándar.
+- La tabla de rangos numéricos ya no muestra el menor valor normal positivo como
+  mínimo de `float` y `double`: muestra `-3.40e+38` y `-1.79e+308`, y las
+  magnitudes normales más chicas (`1.18e-38` y `2.23e-308`) pasan a una nota
+  debajo de la tabla.
+- La fila de 64 bits de la tabla de tipos aclara por qué en AVR son dos
+  palabras: ahí `double` ocupa 4 bytes, igual que `float`.
+
 ## [1.7.1] - 2026-11-28
 
 ### Agregado

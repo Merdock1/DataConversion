@@ -11,7 +11,7 @@ static_assert(sizeof(float) == 4,
 static_assert(FLT_RADIX == 2 && FLT_MANT_DIG == 24 && FLT_MAX_EXP == 128,
               "DataConversion requires IEEE 754 binary32 for float");
 static_assert(sizeof(double) == 4 || sizeof(double) == 8,
-              "DataConversion only supports an 4 byte (AVR) or 8 byte double");
+              "DataConversion only supports a 4 byte (AVR) or an 8 byte double");
 #if defined(__SIZEOF_DOUBLE__) && (__SIZEOF_DOUBLE__ == 8)
 static_assert(DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024,
               "DataConversion requires IEEE 754 binary64 for an 8 byte double");
@@ -72,7 +72,7 @@ inline double bitsToDouble(uint64_t bits)
 }
 #elif defined(__SIZEOF_DOUBLE__)
 // 4 byte double (AVR): the useful value lives in the low 32 bits.
-static_assert(sizeof(double) == 4, "double de 4 bytes esperado en esta plataforma");
+static_assert(sizeof(double) == 4, "a 4 byte double is expected on this platform");
 
 inline uint64_t doubleToBits(double value)
 {

@@ -22,7 +22,7 @@ Ejecutar:
 | Entorno | Qué hace | Casos |
 | --- | --- | --- |
 | `native` | ejecuta la suite completa | 42 |
-| `uno-sim` | ejecuta la suite en AVR con simavr (en CI) | 41 |
+| `uno-sim` | ejecuta la suite en AVR con simavr (en CI); 1 caso se ignora | 41 |
 | `uno` | ejecuta en una placa real conectada | 41 |
 | `esp32`, `esp8266` | compila (no hay placa en CI) | 41 |
 

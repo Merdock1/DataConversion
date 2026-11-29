@@ -27,7 +27,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: pio-tests-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
 
       - name: Compilar la librería con banderas estrictas
         run: |
@@ -75,7 +75,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: pio-examples-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
           restore-keys: pio-${{ runner.os }}-
 
       - name: Compilar los 14 ejemplos
@@ -113,7 +113,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.platformio
-          key: pio-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
+          key: pio-avr-${{ runner.os }}-${{ hashFiles('platformio.ini') }}
           restore-keys: pio-${{ runner.os }}-
 
       - name: Ejecutar la suite en AVR
@@ -127,5 +127,5 @@ jobs:
 
       - name: Configurar y compilar con CMake
         run: |
-          cmake -S . -B build -A x64
+          cmake -S . -B build -A x64 -DCMAKE_CXX_FLAGS="/W4 /EHsc"
           cmake --build build --config Release

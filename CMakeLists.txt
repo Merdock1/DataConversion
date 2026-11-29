@@ -1,10 +1,11 @@
-# DataConversion - definicion de componente.
+# DataConversion - component definition.
 #
-# ESP-IDF: clonar el repositorio en <proyecto>/components/DataConversion y el
-# build lo toma solo. La libreria no usa ninguna API de Arduino, asi que no
-# necesita "REQUIRES arduino-esp32".
+# ESP-IDF: clone the repository into <project>/components/DataConversion and the
+# build picks it up. The library does not use any Arduino API, so it does not
+# need "REQUIRES arduino-esp32".
 #
-# CMake comun: add_subdirectory(...) y linkear contra DataConversion.
+# Plain CMake: add_subdirectory(...) and link against DataConversion, or against
+# the namespaced alias DataConversion::DataConversion.
 
 if(ESP_PLATFORM)
     idf_component_register(
@@ -12,12 +13,13 @@ if(ESP_PLATFORM)
         INCLUDE_DIRS "src"
     )
 else()
-    # Permite configurar el repositorio directamente (cmake -S . -B build),
-    # ademas de usarlo con add_subdirectory() o FetchContent.
+    # Allows configuring the repository on its own (cmake -S . -B build) as well
+    # as using it with add_subdirectory() or FetchContent.
     cmake_minimum_required(VERSION 3.14)
     project(DataConversion LANGUAGES CXX)
 
     add_library(DataConversion STATIC src/DataConversion.cpp)
+    add_library(DataConversion::DataConversion ALIAS DataConversion)
     target_include_directories(DataConversion PUBLIC src)
     target_compile_features(DataConversion PUBLIC cxx_std_11)
 endif()

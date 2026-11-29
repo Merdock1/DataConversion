@@ -25,7 +25,7 @@ This library provides functions to convert standard C++ data types to and from a
     *   `float` (32-bit floating point)
     *   `int64_t`
     *   `uint64_t`
-    *   `double` (64-bit floating point; en AVR es de 4 bytes, ver abajo)
+    *   `double` (64-bit floating point; 4 bytes on AVR, see below)
 *   Provides bit manipulation functions for `uint16_t` data:
     *   `setBit(data, bitPosition)`: Sets a specific bit.
     *   `clearBit(data, bitPosition)`: Clears a specific bit.
@@ -104,12 +104,18 @@ In Modbus register tables, the following data types commonly appear:
 | DATETIME | See below                                | –                                                       |
 Table 1: Modbus Data Types
 
+> The types of more than 16 bits in this table (UINT32, INT64, DATETIME…) are
+> the usual manufacturer convention, not part of the Modbus specification: the
+> standard defines 16-bit registers and function codes, nothing else.
+
 **NOTE:**
 
 *   `Float32` Data type: single-precision float with a sign bit, 8-bit exponent, 23-bit mantissa (positive and negative normalized real).
-*   For ASCII data type, the transmission order of characters in words (16-bit registers) is as follows:
-    *   Character n of non-significant weight
-    *   Character n + 1 of significant weight
+*   **Modbus does not define how text is packed into registers.** This library
+    puts two characters per register with the **first one in the high byte**:
+    `"AB"` becomes `0x4142`, and the tests check it. Some devices use the
+    opposite convention; in that case swap the two bytes of every register (the
+    `Order` enum does not apply to strings).
 *   All registers (16-bit or 2 bytes) are typically transmitted with Big Endian encoding for the bytes within the word:
     *   The most significant byte is transmitted first.
     *   The least significant byte is transmitted second.
@@ -120,7 +126,7 @@ Table 1: Modbus Data Types
 
 **Endianness Clarification:**
 
-This library implements **Big Endian word order** for multi-register values. This means that for data types like `uint32_t`, `float`, `int64_t`, etc., which are split into multiple `uint16_t` words, the library arranges these words such that the Most Significant Word (MSW) comes first in the resulting array.
+This library implements **Big Endian word order** (`Order::ABCD`, the default) for multi-register values. The order of the registers is a manufacturer convention and can be changed with `DataConversion::Order` (`CDAB`, `BADC`, `DCBA`). This means that for data types like `uint32_t`, `float`, `int64_t`, etc., which are split into multiple `uint16_t` words, the library arranges these words such that the Most Significant Word (MSW) comes first in the resulting array.
 
 For example, when splitting a `uint32_t` into two `uint16_t`s, `word[0]` will be the MSW and `word[1]` will be the Least Significant Word (LSW). Similarly, when merging, `word[0]` is expected to be the MSW.
 
@@ -229,7 +235,7 @@ On AVR boards (Arduino Uno, Nano, Mega) `double` is **4 bytes**, exactly the sam
 
 Use `DataConversion::doubleBytes()` to find out at runtime which case applies. From version 1.1.0 the library no longer reads outside the variable in this situation: the previous implementation reinterpreted a 4-byte `double` as an 8-byte integer, which was an out-of-bounds read on AVR.
 
-**Note:** Table 3 provides a conceptual mapping. This library converts to and from individual `uint16_t` words passed **by reference** (not arrays), and the number of words depends on the source type's size (e.g., a 32-bit `float` always uses two `uint16_t` words).
+**Note:** Table 3 provides a conceptual mapping. This library converts to and from individual `uint16_t` words passed **by reference**, and also through `uint16_t words[]` array overloads (see the API reference), and the number of words depends on the source type's size (e.g., a 32-bit `float` always uses two `uint16_t` words).
 
 The library supports conversions for:
 *   Reading and writing individual bits within a 16-bit word.
@@ -329,8 +335,8 @@ void setup() {
   Serial.print("\nOriginal register: 0b");
   Serial.println(myRegister, BIN);
   
-  // 0xAAAA = 0b1010101010101010: el bit 3 ya vale 1, asi que setBit(...,3)
-  // no cambiaria nada. Se usa el bit 2, que esta en 0.
+  // 0xAAAA = 0b1010101010101010: bit 3 is already 1, so setBit(...,3)
+  // would do nothing. Bit 2 is used instead, which is 0.
   myRegister = DataConversion::setBit(myRegister, 2); // Set bit 2 (0-indexed)
   Serial.print("After setting bit 2: 0b");
   Serial.println(myRegister, BIN); // Expected: 0b1010101010101110 = 0xAAAE (43694)
@@ -353,7 +359,7 @@ The library provides a set of static methods within the `DataConversion` class.
 ### Conversion Functions:
 These functions convert data to and from individual `uint16_t` words passed by reference, following the `ABCD` layout by default (Most Significant Word first, bytes untouched).
 
-*   `static uint16_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);`
+*   `static size_t splitStringToUint16(const char *text, uint16_t *words, uint16_t wordCount);`
 *   `static size_t mergeUint16ToString(const uint16_t *words, uint16_t wordCount, char *dest, size_t destSize);`
 *   `static uint16_t mergeBoolsToUint16(const bool *states, uint8_t count);`
 *   `static void splitUint16ToBools(uint16_t valueUi16, bool *states, uint8_t count);`
@@ -412,7 +418,7 @@ The library includes several examples in the `examples/` directory (one folder p
 *   **`BitTo16bitRegister.ino`**: Shows how to read and write individual bits of a 16-bit register using the library's bit manipulation functions. This example demonstrates their use as a platform-independent alternative to Arduino's built-in `bitRead()` and `bitWrite()`.
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
-**Board requirements:** only `NewBitManipulation` runs on any board, including an Arduino Uno (it uses nothing but `Serial`). The other ten examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
+**Board requirements:** `NewBitManipulation` and `BitStatesInRegister` run on any board, including an Arduino Uno (they use nothing but `Serial`). The other eleven examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
 
 ## Audit Against the Modbus Specification
 

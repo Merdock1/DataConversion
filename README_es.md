@@ -23,7 +23,7 @@ Las guías extendidas están en [`docs/`](docs/README.md): [el protocolo Modbus]
 
 | Bits | Tipos | Registros | Funciones |
 | --- | --- | --- | --- |
-| 1 | `bool` dentro de un **registro de retención**: un estado por registro (0/1) o **16 estados empaquetados** en uno | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
+| 1 | `bool` dentro de un **registro de retención**: un estado por registro (0/1) o **16 estados empaquetados** en uno | parte de un registro | `mergeBoolToUint16`, `splitUint16ToBool`, `mergeBoolsToUint16`, `splitUint16ToBools`, `setBit`, `clearBit`, `readBit`, `toggleBit` |
 | 8 | `uint8_t`, `int8_t` | 1 (dos bytes empaquetados) | `mergeUint8ToUint16`, `splitUint16ToUint8`, `mergeInt8ToUint16`, `splitUint16ToInt8` |
 | 16 | `uint16_t`, `int16_t` | 1 | tipo nativo, más las funciones de bits |
 | 32 | `uint32_t`, `int32_t`, `float` | 2 | `split`/`merge`, con y sin `Order` |
@@ -92,14 +92,18 @@ En las tablas de registros Modbus aparecen estos tipos:
 | BITMAP | Campo de 16 bits (1 palabra) | – |
 | DATETIME | Definido por el fabricante | – |
 
+> Los tipos de más de 16 bits de esta tabla (UINT32, INT64, DATETIME…) son la
+> convención habitual de los fabricantes, no parte de la especificación de
+> Modbus: el estándar define registros de 16 bits y códigos de función, nada más.
+
 **Notas:**
 
 - `Float32` es precisión simple: 1 bit de signo, 8 de exponente y 23 de mantisa.
-- Para ASCII, el orden de los caracteres dentro de las palabras (registros de 16 bits) es:
-  - carácter *n* de peso **no** significativo (byte bajo);
-  - carácter *n + 1* de peso significativo (byte alto).
-
-  Es decir: el primer carácter va en el byte **alto** del registro.
+- **Modbus no define cómo se empaqueta texto en registros.** Esta librería pone
+  dos caracteres por registro con el **primero en el byte alto**: `"AB"` queda
+  `0x4142`, y los tests lo comprueban. Algunos equipos usan la convención
+  inversa; en ese caso hay que intercambiar los dos bytes de cada registro (el
+  `Order` no aplica a cadenas).
 - Los registros se transmiten con los bytes en **big-endian**: el byte más significativo primero. Eso lo hace la pila Modbus, no esta librería.
 - Las variables de 32 bits ocupan dos palabras en **big-endian de palabras**: la palabra más significativa se transmite primero. Igual para las de 64 bits en cuatro palabras.
 
@@ -365,7 +369,7 @@ DataConversion::splitUint32ToUint16(0x12345678u, palabras, DataConversion::Order
 uint32_t valor = DataConversion::mergeUint16ToUint32(palabras, DataConversion::Order::CDAB);
 ```
 
-El orden (`ABCD`, `CDAB`, `BADC`, `DCBA`) vale `ABCD` si se omite. (`ABCD`, `CDAB`, `BADC` o `DCBA`). La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
+El orden (`ABCD`, `CDAB`, `BADC` o `DCBA`) vale `ABCD` si se omite. La versión sin ese argumento usa `Order::ABCD`, así que el código existente sigue funcionando igual:
 
 ```cpp
 uint16_t alta, baja;
@@ -377,14 +381,14 @@ DataConversion::splitUint32ToUint16(0x12345678u, alta, baja, DataConversion::Ord
 
 En `examples/` hay un ejemplo por carpeta, como pide el IDE de Arduino:
 
-- `NewBitManipulation` — **el único que corre en cualquier placa**, incluido Arduino Uno: solo usa `Serial`.
+- `NewBitManipulation` — corre en cualquier placa, incluido Arduino Uno: solo usa `Serial`.
 - `BitStatesInRegister` — 16 estados (alarmas, válvulas, límites) dentro de un registro de retención, empaquetados y desarmados con `mergeBoolsToUint16()`/`splitUint16ToBools()` y editados bit a bit. **Corre en cualquier placa**, incluido Arduino Uno.
 - `ReadModifyWrite` — maestro Modbus TCP que lee un registro de un equipo remoto, cambia uno de sus 16 estados y escribe la palabra completa de vuelta (FC 03 + FC 06). Necesita ESP8266/ESP32 y un esclavo en la red.
 - `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
 - `ExampleAll` — demostración completa de todas las conversiones y de los bits.
 - `SplitMerge*` — un ejemplo por cada tipo de dato.
 
-Los otros diez ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) y WiFi, así que **necesitan ESP8266 o ESP32**; no funcionan en AVR.
+Los otros once ejemplos usan `ModbusIP_ESP8266.h` de la librería [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) y WiFi, así que **necesitan ESP8266 o ESP32**; no funcionan en AVR.
 
 ## Compilar y probar
 

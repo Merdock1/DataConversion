@@ -415,10 +415,11 @@ The library includes several examples in the `examples/` directory (one folder p
 *   **`NewBitManipulation.ino`**: Specifically highlights the usage of the new bit manipulation functions (`setBit`, `clearBit`, `readBit`, `toggleBit`).
 *   **`BitStatesInRegister.ino`**: 16 discrete states (alarms, valves, limits) kept in one holding register, packed and unpacked with `mergeBoolsToUint16()`/`splitUint16ToBools()` and edited bit by bit. Runs on any board, including an Arduino Uno.
 *   **`ReadModifyWrite.ino`**: Modbus TCP master that reads a holding register from a remote device, changes one of its 16 states and writes the whole word back (FC 03 + FC 06). Needs ESP8266/ESP32 and a slave on the network.
+*   **`ArrayOverloads.ino`**: the three shapes of the same conversion (by reference, with an `Order`, and with a `uint16_t words[]` array), and a 64-bit round trip through four registers. Runs on any board, including an Arduino Uno.
 *   **`BitTo16bitRegister.ino`**: Shows how to read and write individual bits of a 16-bit register using the library's bit manipulation functions. This example demonstrates their use as a platform-independent alternative to Arduino's built-in `bitRead()` and `bitWrite()`.
 *   Other examples (e.g., `SplitMergeInt8ToUInt16.ino`, `SplitMergeUint16ToFloat32.ino`, etc.) provide focused demonstrations for specific data type conversions.
 
-**Board requirements:** `NewBitManipulation` and `BitStatesInRegister` run on any board, including an Arduino Uno (they use nothing but `Serial`). The other eleven examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
+**Board requirements:** `NewBitManipulation`, `BitStatesInRegister` and `ArrayOverloads` run on any board, including an Arduino Uno (they use nothing but `Serial`). The other eleven examples use `ModbusIP_ESP8266.h` from the [modbus-esp8266](https://github.com/emelianov/modbus-esp8266) library and WiFi, so they need an **ESP8266 or ESP32**; they do not run on AVR boards. All of them print to the Serial Monitor at 115200 baud.
 
 ## Audit Against the Modbus Specification
 
@@ -475,7 +476,7 @@ pio test -e esp32                     # same tests on an ESP32 board
 pio test -e uno                       # same tests on an Arduino Uno
 pio test -e uno --without-uploading   # compile only, no board needed
 pio test -e uno-sim --without-uploading  # run the suite on AVR with simavr (apt install simavr)
-./scripts/build_examples.sh           # compile all 13 examples
+./scripts/build_examples.sh           # compile all 14 examples
 ./scripts/build_examples.sh ExampleAll  # compile a single example
 ```
 

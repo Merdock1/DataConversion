@@ -384,6 +384,7 @@ En `examples/` hay un ejemplo por carpeta, como pide el IDE de Arduino:
 - `NewBitManipulation` — corre en cualquier placa, incluido Arduino Uno: solo usa `Serial`.
 - `BitStatesInRegister` — 16 estados (alarmas, válvulas, límites) dentro de un registro de retención, empaquetados y desarmados con `mergeBoolsToUint16()`/`splitUint16ToBools()` y editados bit a bit. **Corre en cualquier placa**, incluido Arduino Uno.
 - `ReadModifyWrite` — maestro Modbus TCP que lee un registro de un equipo remoto, cambia uno de sus 16 estados y escribe la palabra completa de vuelta (FC 03 + FC 06). Necesita ESP8266/ESP32 y un esclavo en la red.
+- `ArrayOverloads` — las tres formas de la misma conversión (por referencias, con `Order` y con un array `uint16_t words[]`), más una ida y vuelta de 64 bits por cuatro registros. Corre en cualquier placa, incluido Arduino Uno.
 - `BitTo16bitRegister` — lectura y escritura de bits en un registro Modbus.
 - `ExampleAll` — demostración completa de todas las conversiones y de los bits.
 - `SplitMerge*` — un ejemplo por cada tipo de dato.
@@ -400,7 +401,7 @@ pio test -e esp32                       # los mismos tests en una placa ESP32
 pio test -e uno                         # los mismos tests en un Arduino Uno
 pio test -e uno --without-uploading     # solo compila, sin placa
 pio test -e uno-sim --without-uploading # ejecuta la suite en AVR con simavr (apt install simavr)
-./scripts/build_examples.sh             # compila los 13 ejemplos
+./scripts/build_examples.sh             # compila los 14 ejemplos
 ./scripts/build_examples.sh ExampleAll  # compila uno solo
 ```
 
